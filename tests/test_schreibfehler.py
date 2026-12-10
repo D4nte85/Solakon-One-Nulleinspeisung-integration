@@ -1,0 +1,129 @@
+"""Schreibfehler der Geräteintegration: Schreibwarnung, Zyklusende bei Leistung und Modus, Nachschreiben beim Nullen."""
+from __future__ import annotations
+
+import asyncio
+import importlib
+
+import pytest
+
+from tests import harness as h
+from tests import repro
+
+output_mod = importlib.import_module(h.PKG + ".output")
+messages_mod = importlib.import_module(h.PKG + ".messages")
+
+# Zone 1 mit laufendem Zyklus in Modus '1' und Netzbezug: die PI-Phase schreibt die Ausgangsleistung.
+ENTLADEN = {"soc": 60, "modus": "1", "leistung": 100, "ist": 100}
+# SOC über der Zone-1-Schwelle in Modus '0': Fall A startet den Zyklus mit Timer-Toggle und Modus '1'.
+ZYKLUSSTART = {"soc": 90, "modus": "0", "leistung": 0, "ist": 0}
+# SOC unter der Zone-3-Schwelle bei laufendem Zyklus: Fall B schreibt 0 W, Timer und Modus '0'.
+ZONE3 = {"soc": 10, "modus": "1", "leistung": 300, "ist": 300}
+
+
+def _spiele(sensoren: dict, schreibfehler: dict | list, flags: dict | None = None, settings: dict | None = None):
+    schritt: dict = {"nach": 0, "schreibfehler": schreibfehler}
+    if settings:
+        schritt["settings"] = settings
+    szenario = {
+        "titel": "Schreibfehler",
+        "netz": 300,
+        "instanzen": [{"prefix": "a", "settings": {"regulation_enabled": True},
+                       "flags": flags or {}, "sensoren": sensoren}],
+        "schritte": [schritt],
+        "erwartet": [{"kein_log": "Fehler in Regelschleife"}],
+    }
+    rec, ergebnisse = repro.spiele(szenario)
+    assert all(ok for ok, _ in ergebnisse), ergebnisse
+    schritt_rec = rec["steps"][-1]
+    aufrufe = [(ev[3], ev[4]) for ev in schritt_rec["events"] if ev[0] == "call"]
+    return aufrufe, schritt_rec["state"]["a"]
+
+
+def _warnung(zustand: dict) -> list:
+    return [msg for msg in zustand["last_error_msgs"] if msg[0] == "warn_write_failed"]
+
+
+def test_leistung_scheitert_meldet_und_beendet_den_zyklus():
+    aufrufe, zustand = _spiele(ENTLADEN, {"entity": "a.leistung"}, flags={"cycle_active": True})
+    assert [eid for eid, _ in aufrufe] == ["number.a_power"]
+    assert _warnung(zustand)[0][1]["entity"] == "number.a_power"
+
+
+def test_modus_scheitert_flags_bleiben_auf_altem_stand():
+    aufrufe, zustand = _spiele(ZYKLUSSTART, {"entity": "a.modus"})
+    assert ("select.a_mode", "1") in aufrufe
+    assert zustand["cycle_active"] is False
+    assert zustand["resting"] is False
+    assert _warnung(zustand)[0][1] == {
+        "entity": "select.a_mode", "value": "1", "error": "Schreiben auf select.a_mode gescheitert"}
+
+
+def test_modus_gelingt_flags_folgen():
+    aufrufe, zustand = _spiele(ZYKLUSSTART, [])
+    assert ("select.a_mode", "1") in aufrufe
+    assert zustand["cycle_active"] is True
+    assert not _warnung(zustand)
+
+
+@pytest.mark.parametrize("entity, eid", [("a.entladestrom", "number.a_discharge"), ("a.export", "number.a_export")])
+def test_nebenstelle_scheitert_zyklus_laeuft_weiter(entity, eid):
+    sensoren = {**ENTLADEN, "entladestrom": 0, "export": 0}
+    aufrufe, zustand = _spiele(sensoren, {"entity": entity}, flags={"cycle_active": True})
+    assert eid in [e for e, _ in aufrufe]
+    assert aufrufe[-1][0] == "number.a_power"
+    assert _warnung(zustand)[0][1]["entity"] == eid
+
+
+def test_nullen_scheitert_einmal_wird_nachgeschrieben():
+    aufrufe, zustand = _spiele(ZONE3, {"entity": "a.leistung", "anzahl": 1}, flags={"cycle_active": True})
+    assert aufrufe == [("number.a_power", 0), ("number.a_power", 0),
+                       ("number.a_timeout", 3598.0), ("select.a_mode", "0")]
+    assert zustand["active_fall"] == "B"
+    assert zustand["cycle_active"] is False
+
+
+def test_nullen_scheitert_dreimal_beendet_den_zyklus():
+    aufrufe, zustand = _spiele(ZONE3, {"entity": "a.leistung", "anzahl": 3}, flags={"cycle_active": True})
+    assert aufrufe == [("number.a_power", 0)] * 3
+    assert zustand["cycle_active"] is True
+    assert _warnung(zustand)
+
+
+def test_abschaltsequenz_laeuft_nach_schreibfehler_weiter():
+    aufrufe, zustand = _spiele({**ENTLADEN, "entladestrom": 0}, {"entity": "a.leistung"},
+                               flags={"cycle_active": True}, settings={"regulation_enabled": False})
+    assert aufrufe[0] == ("number.a_power", 0)
+    assert ("number.a_discharge", 40.0) in aufrufe
+    assert aufrufe[-1] == ("select.a_mode", "0")
+    assert _warnung(zustand)
+
+
+def test_timeout_schreibt_ohne_blocking_und_ohne_meldung():
+    aufrufe, zustand = _spiele(ZYKLUSSTART, {"entity": "a.timeout"})
+    assert aufrufe == [("number.a_timeout", 3598.0), ("select.a_mode", "1")]
+    assert zustand["cycle_active"] is True
+    assert not zustand["last_error_msgs"]
+
+
+def test_schreibzeitpunkt_vor_dem_aufruf():
+    async def langsam(value):
+        await h.CLOCK.sleep(0.4)
+
+    ist = output_mod.Actual(power=0.0, ok=True, updated=h.CLOCK.now, reported=h.CLOCK.now)
+    out = output_mod.Output(langsam, lambda: ist, lambda: 0.0, lambda key, params: None)
+    start = h.CLOCK.now
+    asyncio.run(out.set(100))
+    assert out.last_ts == pytest.approx(start, abs=1e-3)
+    assert h.CLOCK.now - start == pytest.approx(0.4, abs=1e-3)
+
+
+def test_schreibfehler_setzt_last_written_zurueck():
+    async def scheitert(value):
+        raise messages_mod.WriteFailed("number.a_power")
+
+    ist = output_mod.Actual(power=0.0, ok=True, updated=h.CLOCK.now, reported=h.CLOCK.now)
+    out = output_mod.Output(scheitert, lambda: ist, lambda: 0.0, lambda key, params: None)
+    out.last_written = True
+    with pytest.raises(messages_mod.WriteFailed):
+        asyncio.run(out.set(100))
+    assert out.last_written is False

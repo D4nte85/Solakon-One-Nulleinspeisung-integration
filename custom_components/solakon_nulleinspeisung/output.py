@@ -13,6 +13,7 @@ from .const import (
     OUTPUT_ZERO_REACTION, OUTPUT_REPORT_INTERVAL_MAX,
     S_WAIT_TIME, S_SELF_ADJUST, S_SELF_ADJUST_TOL, SETTINGS_DEFAULTS,
 )
+from .messages import WriteFailed
 from .pi import clamp as _clamp
 
 _LOGGER = logging.getLogger(__name__)
@@ -21,6 +22,8 @@ _LOGGER = logging.getLogger(__name__)
 HISTORY_LEN = 8
 # Gemerkte Meldezeitpunkte des Ist-Sensors für `Output.report_interval`.
 REPORTS_LEN = 8
+# Nachschreibversuche beim Nullen: nach einem Schreibfehler und in der Nullbestätigung.
+ZERO_RETRIES = 2
 
 
 class Actual(NamedTuple):
@@ -47,7 +50,7 @@ class Stall(enum.Enum):
 class Output:
     """Ausgangsleistung eines Geräts mit Schreibzeitpunkt und Stillstandszählern.
 
-    `write` schreibt den Sollwert (Guard beim Aufrufer, `False` = unterdrückt), `read_actual` liefert einen
+    `write` schreibt den Sollwert (Guard beim Aufrufer, `False` = unterdrückt, `WriteFailed` = Schreibfehler), `read_actual` liefert einen
     frischen `Actual`, `read_setpoint` den gesetzten Sollwert, `warn(key, params)` meldet
     eine Schreibwarnung in die Fehlerkette.
     Wartezeit, Selbstanpassung und ihre Toleranz setzt `begin_cycle` je Regelzyklus.
@@ -112,12 +115,14 @@ class Output:
     async def set(self, value: float) -> None:
         """Ausgangsleistung setzen, geklemmt auf 0 bis DEVICE_MAX_POWER.
 
-        `last_ts` wird auch gesetzt, wenn der Guard den Schreibbefehl unterdrückt.
+        `last_ts` ist der Zeitpunkt des Schreibbefehls vor dem Aufruf, gesetzt auch, wenn der Guard
+        ihn unterdrückt oder er scheitert. Ein Schreibfehler geht als `WriteFailed` an den Aufrufer.
         """
         before = self._read_setpoint()
-        self.last_written = await self._write(_clamp(round(value), 0, DEVICE_MAX_POWER)) is not False
         self.last_ts = time.time()
         self._history.append((self.last_ts, before))
+        self.last_written = False
+        self.last_written = await self._write(_clamp(round(value), 0, DEVICE_MAX_POWER)) is not False
 
     def setpoint_at(self, ts: float) -> float:
         """Sollwert zum Zeitpunkt `ts`: der vor dem ersten Schreibbefehl nach `ts`, sonst der gesetzte."""
@@ -129,19 +134,35 @@ class Output:
     async def set_and_wait(self, value: float, ac_charge_mode: bool = False) -> None:
         """Ausgangsleistung setzen und auf reale Konvergenz warten (_wait_for_target).
 
-        `number.set_value` läuft ohne `blocking=True`: der Aufruf kehrt zurück,
-        sobald der Service-Call eingereiht ist, nicht wenn CONF_ACTIVE_POWER den
-        neuen Wert zeigt. Eine unmittelbar folgende Lesung im selben Regelzyklus sieht
-        ohne diesen Wait noch den alten Wert.
+        Der Schreibbefehl kehrt zurück, wenn die Geräteintegration geschrieben und neu abgefragt hat;
+        die Ist-Leistung folgt erst mit der Reaktion des Geräts.
 
-        Nullung (`value == 0`) gilt als sicherheitskritisch und wird zusätzlich
-        über `_confirm_zero()` verifiziert und bei Beleg erneut geschrieben.
+        Nullung (`value == 0`) gilt als sicherheitskritisch: Ein Schreibfehler zählt als Beleg
+        und wird bis zu `ZERO_RETRIES`-mal nachgeschrieben, danach geht `WriteFailed` an den
+        Aufrufer; zusätzlich verifiziert `_confirm_zero()` die Ist-Leistung.
         """
         value = _clamp(value, 0, DEVICE_MAX_POWER)
-        await self.set(value)
+        if value == 0:
+            await self._write_zero()
+        else:
+            await self.set(value)
         await self._wait_for_target(value, ac_charge_mode=ac_charge_mode)
         if value == 0:
             await self._confirm_zero(ac_charge_mode)
+
+    async def _write_zero(self) -> None:
+        """0 W schreiben, nach einem Schreibfehler bis zu `ZERO_RETRIES`-mal erneut; danach `WriteFailed`."""
+        for attempt in range(ZERO_RETRIES + 1):
+            try:
+                await self.set(0)
+                return
+            except WriteFailed:
+                if attempt == ZERO_RETRIES:
+                    raise
+                _LOGGER.warning(
+                    "Solakon: Schreibbefehl 0 W gescheitert — erneuter Schreibversuch %d/%d",
+                    attempt + 1, ZERO_RETRIES,
+                )
 
     async def _wait_for_target(self, target: float, ac_charge_mode: bool = False) -> None:
         """Wartet, bis die Ist-Leistung den Zielwert erreicht, höchstens `S_WAIT_TIME` Sekunden ab dem Aufruf.
@@ -177,7 +198,7 @@ class Output:
             wait_max, self._actual().power, compare_target,
         )
 
-    async def _confirm_zero(self, ac_charge_mode: bool, max_retries: int = 2) -> None:
+    async def _confirm_zero(self, ac_charge_mode: bool, max_retries: int = ZERO_RETRIES) -> None:
         """Bestätigt, dass die Ausgangsleistung real auf 0 gefallen ist, auch ohne S_SELF_ADJUST.
 
         Schreibt bei einem Beleg gegen die Nullung (`_zero_evidence`) bis zu `max_retries`-mal

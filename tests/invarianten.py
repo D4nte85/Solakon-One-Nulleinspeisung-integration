@@ -244,7 +244,7 @@ def b3(c: Ctx):
         soll, lage = 0, "Zone 2"
     else:
         return None
-    # Toleranz wie `_set_number(only_if_changed=True)`: Abweichungen bis 0,5 A schreibt der Zyklus nicht.
+    # Toleranz wie `DeviceWrites.number(only_if_changed=True)`: Abweichungen bis 0,5 A schreibt der Zyklus nicht.
     if strom is None or abs(strom - soll) > 0.5:
         return f"{lage}: Entladestrom {strom} statt {soll}"
 

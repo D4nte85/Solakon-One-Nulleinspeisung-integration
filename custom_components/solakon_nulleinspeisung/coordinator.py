@@ -10,6 +10,7 @@ from typing import Any, Callable, Iterable, NamedTuple
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
+from .device_writes import DeviceWrites
 from .display import Display
 from .dynamic_offset import DynamicOffset
 from .feature_sensors import effective_sensor, feature_values, tariff_price
@@ -20,7 +21,7 @@ from .readings import UNIT_SCALE_KWH, UNIT_SCALE_W, read_number, read_scaled, va
 from .grid_group import NetGroup, PoolPosition
 from .group_store import require_store
 from .limits import PowerLimits, power_limits, pv_cap_reason
-from .messages import CycleMessages
+from .messages import CycleMessages, WriteFailed
 from .migrations import SolakonSettingsStore
 from .output import Actual, Output, Stall
 from .schema import (
@@ -37,8 +38,8 @@ from .zones import (
 from .const import (
     DOMAIN, SETTINGS_DEFAULTS, SETTINGS_SCHEMA, CONF_GRID_SENSOR, CONF_INSTANCE_NAME,
     CONF_ACTUAL_SENSOR, CONF_SOLAR_SENSOR, CONF_SOC_SENSOR, CONF_TIMEOUT_COUNTDOWN,
-    CONF_ACTIVE_POWER, CONF_DISCHARGE_CURRENT, CONF_TIMEOUT_SET, CONF_MODE_SELECT,
-    CONF_EXPORT_LIMIT, MODE_DISABLED, MODE_DISCHARGE, MODE_AC_CHARGE, S_REGULATION_ENABLED,
+    CONF_ACTIVE_POWER, CONF_TIMEOUT_SET, CONF_MODE_SELECT,
+    MODE_DISABLED, MODE_DISCHARGE, MODE_AC_CHARGE, S_REGULATION_ENABLED,
     S_ZONE3_LIMIT, DEVICE_MAX_CURRENT, WRITE_DEADBAND,
     S_AC_SOC_TARGET, S_REST_IN_DISCHARGE, S_PI_ENABLED,
     S_TARGET_CHARGE_ENABLED, S_REMOTE_TIMEOUT, CHARGE_SESSION_KEY, CHARGE_SESSIONS, SESSION_AC, SESSION_NONE,
@@ -152,11 +153,12 @@ class SolakonCoordinator:
         self.discharge_locked: bool = False
         # Zyklus an einem Guard abgebrochen (Kernsensor fehlt, SOC-Limits ungültig)
         self._cycle_blocked: bool = False
-        # Meldezeitpunkt des Netzsensors beim letzten Modus-Schreibbefehl, der den Modus geändert hat (Unix-Sekunden)
-        self._mode_grid_ts: float = 0.0
-
+        self.writes = DeviceWrites(
+            hass, lambda: self.entry.data, lambda: self.regulating, self._flt, self._str, self._entity_ok,
+            self._warn_hardware,
+        )
         self.out = Output(
-            lambda value: self._set_number(self.entry.data[CONF_ACTIVE_POWER], value),
+            lambda value: self.writes.number(self.entry.data[CONF_ACTIVE_POWER], value, ends_cycle=True),
             self._read_actual, self.output_setpoint, self._warn_hardware,
         )
 
@@ -170,6 +172,8 @@ class SolakonCoordinator:
         self.surplus_power: float | None = None
         # Meldungen des laufenden Zyklus, von _end_cycle nach last_error_msgs übernommen.
         self._messages = CycleMessages()
+        # Gespeicherte Flags zu Beginn des Regelzyklus, für das Zyklusende nach einem Schreibfehler.
+        self._cycle_prev_flags: dict[str, Any] | None = None
         # Tariflage je Zyklus; hält den Verdacht auf eine EUR/kWh-Preiseinheit über Zyklen.
         self.tariff = Tariff()
         # Angewandter Verteilungsmodus aus der Verteilungslage, leer ohne Anteile;
@@ -181,7 +185,7 @@ class SolakonCoordinator:
 
         # Interne Mechanik
         self.timeout = Timeout(
-            lambda value: self._set_number(self.entry.data[CONF_TIMEOUT_SET], value),
+            lambda value: self.writes.number(self.entry.data[CONF_TIMEOUT_SET], value, blocking=False),
             lambda: self._flt(self.entry.data[CONF_TIMEOUT_SET], self._setting(S_REMOTE_TIMEOUT, int)),
             lambda: self._entity_ok(self.entry.data[CONF_TIMEOUT_COUNTDOWN]),
             lambda: self._setting(S_REMOTE_TIMEOUT, int),
@@ -306,7 +310,7 @@ class SolakonCoordinator:
 
     def setpoint_at(self, ts: float) -> float:
         """Gesetzte Ausgangsleistung zum Zeitpunkt der Netzmeldung `ts` laut `Output.setpoint_at`; 0 W, wenn der Moduswechsel nicht vor `ts` lag."""
-        if ts <= self._mode_grid_ts:
+        if ts <= self.writes.mode_grid_ts:
             return 0.0
         return self.out.setpoint_at(ts)
 
@@ -446,57 +450,6 @@ class SolakonCoordinator:
             except Exception:
                 _LOGGER.exception("Solakon: Fehler in Entity-Listener")
 
-    # ── Schreiben: Gerät ─────────────────────────────────────────────────────
-
-    async def _set_number(
-        self, entity_id: str, value: float, only_if_changed: bool = False,
-        current: float | None = None,
-    ) -> bool:
-        """number.set_value — nur wenn Regulation aktiviert; True wenn geschrieben.
-
-        `only_if_changed` schreibt nur bei verfügbarer Entität und Abweichung über WRITE_DEADBAND vom
-        Ist-Wert. Der Ist-Wert ist `current` oder wird gelesen.
-        """
-        if not self.regulating:
-            return False
-        if only_if_changed:
-            if not self._entity_ok(entity_id):
-                return False
-            if current is None:
-                current = self._flt(entity_id, -1)
-            if abs(current - value) <= WRITE_DEADBAND:
-                return False
-        await self.hass.services.async_call(
-            "number", "set_value",
-            {"entity_id": entity_id, "value": value},
-        )
-        return True
-
-    async def _set_mode(self, mode: str) -> None:
-        """select.select_option — nur wenn Regulation aktiviert; merkt bei einem Moduswechsel den Meldezeitpunkt des Netzsensors."""
-        if not self.regulating:
-            return
-        if self._str(self.entry.data[CONF_MODE_SELECT]) != mode:
-            grid_state = self.hass.states.get(self.entry.data[CONF_GRID_SENSOR])
-            self._mode_grid_ts = grid_state.last_reported.timestamp() if grid_state is not None else 0.0
-        await self.hass.services.async_call(
-            "select", "select_option",
-            {"entity_id": self.entry.data[CONF_MODE_SELECT], "option": mode},
-        )
-
-    async def _set_discharge(self, amps: float) -> None:
-        """Entladestrom setzen — nur wenn aktueller Wert abweicht."""
-        await self._set_number(self.entry.data[CONF_DISCHARGE_CURRENT], amps, only_if_changed=True)
-
-    async def _sync_export_limit(self, target: int) -> None:
-        """grid_export_power_limit korrigieren wenn von Soll abgewichen — nur wenn Entity konfiguriert."""
-        export_entity = self.entry.data.get(CONF_EXPORT_LIMIT, "")
-        if not export_entity:
-            return
-        current = self._flt(export_entity, -1)
-        if await self._set_number(export_entity, target, only_if_changed=True, current=current):
-            _LOGGER.info("Solakon: Export-Limit korrigiert %d → %d W", int(current), target)
-
     # ── Schreiben: Ausgangsleistung ──────────────────────────────────────────
 
     def _warn_hardware(self, key: str, params: dict, log_suffix: str = "") -> None:
@@ -535,20 +488,17 @@ class SolakonCoordinator:
     # ── Schreiben: Zustandsübergang und Integral ─────────────────────────────
 
     async def _transition(self, t: Transition) -> None:
-        """Zustandsübergang in fester Folge: Integral, Flags, Output, Timer, Modus (siehe `zones.Transition`).
+        """Zustandsübergang in fester Folge: Integral, Output, Timer, Modus, Flags (siehe `zones.Transition`).
 
-        `flags` setzt nur die Zustandsflags, die nicht None sind. Der Timer schaltet nur mit
-        einem geschriebenen Modus; jeder geschriebene Modus setzt `resting` auf `t.rest`.
+        `flags` setzt nur die Zustandsflags, die nicht None sind; mit Modus erst nach dem
+        Modus-Schreibbefehl, damit sie nach einem Schreibfehler (`WriteFailed`) zum Gerät passen.
+        Der Timer schaltet nur mit einem geschriebenen Modus; jeder geschriebene Modus setzt
+        `resting` auf `t.rest`.
         """
         if t.reset_integral:
             self.pi.reset()
-        if t.flags is not None:
-            if t.flags.cycle_active is not None:
-                self.cycle_active = t.flags.cycle_active
-            if t.flags.surplus_active is not None:
-                self.surplus_active = t.flags.surplus_active
-            if t.flags.session is not None:
-                self.charge_session = t.flags.session
+        if t.mode is None:
+            self._apply_flags(t.flags)
         if t.mode is not None and t.timer_first:
             await self.timeout.toggle()
         if t.output is not None:
@@ -559,8 +509,20 @@ class SolakonCoordinator:
         if t.mode is not None and not t.timer_first:
             await self.timeout.toggle()
         if t.mode is not None:
+            await self.writes.mode(t.mode)
             self.resting = t.rest
-            await self._set_mode(t.mode)
+            self._apply_flags(t.flags)
+
+    def _apply_flags(self, flags: FlagUpdate | None) -> None:
+        """Zustandsflags übernehmen, die nicht None sind."""
+        if flags is None:
+            return
+        if flags.cycle_active is not None:
+            self.cycle_active = flags.cycle_active
+        if flags.surplus_active is not None:
+            self.surplus_active = flags.surplus_active
+        if flags.session is not None:
+            self.charge_session = flags.session
 
     @property
     def integral(self) -> float:
@@ -663,7 +625,7 @@ class SolakonCoordinator:
     async def _disable_regulation(self) -> None:
         """Regelung abschalten: erst der Abschaltpfad, dann `S_REGULATION_ENABLED` aus.
 
-        Die Reihenfolge ist fest, weil `_set_number` und `_set_mode` bei ausgeschalteter
+        Die Reihenfolge ist fest, weil `DeviceWrites` bei ausgeschalteter
         Regelung jeden Schreibbefehl sperren. Speichern übernimmt der Aufrufer mit `_save_settings`.
         """
         await self._switch_off_sequence()
@@ -675,12 +637,21 @@ class SolakonCoordinator:
         await self._store.async_save(self._store_data())
 
     async def _switch_off_sequence(self) -> None:
-        """Abschaltpfad bei noch aktiver Regelung: neue Fehlerkette, Output 0, Entladestrom auf Gerätemaximum, Modus '0'."""
+        """Abschaltpfad bei noch aktiver Regelung: neue Fehlerkette, Output 0, Entladestrom auf Gerätemaximum, Modus '0'.
+
+        Jeder Schritt wird auch nach einem Schreibfehler eines früheren versucht.
+        """
         self._messages = CycleMessages()
         _LOGGER.info("Solakon: Regelung wird deaktiviert — setze Output 0, Modus Disabled")
-        await self._transition(Transition(output=0, wait=False))
-        await self._set_discharge(DEVICE_MAX_CURRENT)
-        await self._transition(Transition(mode=MODE_DISABLED))
+        for step in (
+            lambda: self._transition(Transition(output=0, wait=False)),
+            lambda: self.writes.discharge(DEVICE_MAX_CURRENT),
+            lambda: self._transition(Transition(mode=MODE_DISABLED)),
+        ):
+            try:
+                await step()
+            except WriteFailed:
+                pass
         self.display.set_mode("disabled_regulation_off", self.hass.config.language)
 
     def schedule_save(self) -> None:
@@ -708,13 +679,16 @@ class SolakonCoordinator:
     async def _async_regulate(self) -> None:
         """Regelzyklus unter dem Lock; läuft bereits einer oder ist die Instanz beendet, entfällt dieser Aufruf.
 
-        Eine Exception wird geloggt und beendet nur diesen Regelzyklus.
+        Ein Schreibfehler an Ausgangsleistung oder Modus (`WriteFailed`) schließt den Zyklus mit
+        seiner Schreibwarnung ab. Jede andere Exception wird geloggt und beendet nur diesen Regelzyklus.
         """
         if self._stopped or self._lock.locked():
             return
         async with self._lock:
             try:
                 await self._run_regulation_cycle()
+            except WriteFailed:
+                self._end_cycle(prev_flags=self._cycle_prev_flags)
             except Exception:
                 _LOGGER.exception("Solakon: Fehler in Regelschleife")
 
@@ -745,6 +719,7 @@ class SolakonCoordinator:
         self._cycle_blocked = False
 
         prev_flags = self._persisted_flags()
+        self._cycle_prev_flags = prev_flags
 
         # ── 1. Kernsensoren lesen ────────────────────────────────────────────
         # Pflichtsensoren müssen eine Zahl liefern
@@ -798,7 +773,7 @@ class SolakonCoordinator:
             return
 
         # ── 7. Export-Limit und Tariflage ────────────────────────────────────
-        await self._sync_export_limit(limits.export)
+        await self.writes.export_limit(limits.export)
 
         price, unit, price_warning = tariff_price(self.hass, cs.tariff_enabled, tariff_sensor)
         tariff = self.tariff.assess(
@@ -852,7 +827,7 @@ class SolakonCoordinator:
 
         # ── 10. Entladestrom mit Regelzustand abgleichen ─────────────────────
         mode = self._str(cfg[CONF_MODE_SELECT])
-        await self._set_discharge(required_discharge(self._control_state, mode, cs.discharge_max))
+        await self.writes.discharge(required_discharge(self._control_state, mode, cs.discharge_max))
 
         # ── 11. PI-Phase (Modus '1' und '3') ─────────────────────────────────
         blocked = False
@@ -936,7 +911,7 @@ class SolakonCoordinator:
         d = decide_path(PathInputs(
             cs=cs, limits=limits, mode=mode, cycle_active=self.cycle_active,
             surplus_active=self.surplus_active, session=self.charge_session, cap_reason=cap_reason,
-            grid=grid, grid_fresh=grid_ts > self._mode_grid_ts, solar=solar, current_power=current_power,
+            grid=grid, grid_fresh=grid_ts > self.writes.mode_grid_ts, solar=solar, current_power=current_power,
             ac_offset=ac_offset, target_offset=target_offset, ac_share=pos.ac_share, share=pos.share,
             ac_charge=-actual, ac_pool_charge=-self.group.ac_actual(self, actual),
             discharge=actual, discharge_pool=self.group.discharge_actual(self, actual),

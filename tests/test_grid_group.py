@@ -379,7 +379,7 @@ def test_schwester_mit_moduswechsel_nach_der_netzmeldung_zaehlt_null():
     assert coord.setpoint_at(vor_dem_wechsel) == 300.0  # nie gewechselt: zählt mit dem Sollwert
 
     hass.states.set("select.a_mode", "0")
-    asyncio.run(coord._set_mode(h.const.MODE_DISCHARGE))
+    asyncio.run(coord.writes.mode(h.const.MODE_DISCHARGE))
     assert coord.setpoint_at(vor_dem_wechsel) == 0.0  # Meldung lag vor dem Wechsel
 
     h.CLOCK.now += 1
@@ -387,5 +387,5 @@ def test_schwester_mit_moduswechsel_nach_der_netzmeldung_zaehlt_null():
     assert coord.setpoint_at(hass.states.get("sensor.grid").last_reported.timestamp()) == 300.0
 
     hass.states.set("select.a_mode", h.const.MODE_DISCHARGE)
-    asyncio.run(coord._set_mode(h.const.MODE_DISCHARGE))  # kein Wechsel: Zeitpunkt bleibt
+    asyncio.run(coord.writes.mode(h.const.MODE_DISCHARGE))  # kein Wechsel: Zeitpunkt bleibt
     assert coord.setpoint_at(hass.states.get("sensor.grid").last_reported.timestamp()) == 300.0

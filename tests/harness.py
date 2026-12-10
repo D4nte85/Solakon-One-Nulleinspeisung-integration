@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
 sys.dont_write_bytecode = True
 
 from tests import ha_stubs  # noqa: E402
+from tests.ha_stubs import HomeAssistantError, ServiceValidationError  # noqa: E402
 
 ha_stubs.install()
 
@@ -177,9 +178,15 @@ class FakeServices:
         old = self.hass.states.get(eid)
         attrs = old.attributes if old else {}
         geraet = self.hass.geraet.get(eid)
-        # HA weist Werte außerhalb des Bereichs ab; ohne blocking erreicht der Fehler den Aufrufer nicht
+        blocking = kwargs.get("blocking", False)
+        failed = self._write_fails(eid)
+        # HA weist Werte außerhalb des Bereichs ab; nur mit blocking erreicht der Fehler den Aufrufer
         if domain == "number" and service == "set_value":
-            if not geraet or geraet.min <= float(value) <= geraet.max:
+            in_range = not geraet or geraet.min <= float(value) <= geraet.max
+            if not in_range and blocking and not failed:
+                self._after_call(eid)
+                raise ServiceValidationError(f"{value} außerhalb des Bereichs von {eid}")
+            if in_range and not failed:
                 # Geräte-Integration schreibt int(value) ins Register, Rückmeldung per Poll
                 self.hass.states.set(eid, _num(int(float(value)) if geraet else value), attrs)
                 for follower, sign, delay in self.hass.followers.get(eid, ()):
@@ -194,10 +201,26 @@ class FakeServices:
                     else:
                         self.hass.states.report_later(follower, new, attrs_f)
         elif domain == "select" and service == "select_option":
-            if not geraet or value in geraet.optionen:
+            if not failed and (not geraet or value in geraet.optionen):
                 self.hass.states.set(eid, value, attrs)
-        # Szenario-Schlüssel `nach_aufruf`: Zustände einmalig nach dem ersten Schreibbefehl auf `eid`
-        # setzen, auch wenn HA ihn abweist
+        self._after_call(eid)
+        # Szenario-Schlüssel `schreibfehler`: Wert bleibt, mit blocking erreicht der Fehler den Aufrufer
+        if failed and blocking:
+            raise HomeAssistantError(f"Schreiben auf {eid} gescheitert")
+
+    def _write_fails(self, eid) -> bool:
+        """Szenario-Schlüssel `schreibfehler`: True, wenn dieser Schreibbefehl auf `eid` scheitert; zählt den Vorrat herunter."""
+        rest = self.hass.write_failures.get(eid)
+        if rest is None:
+            return False
+        if rest is not True:
+            if rest <= 0:
+                return False
+            self.hass.write_failures[eid] = rest - 1
+        return True
+
+    def _after_call(self, eid):
+        """Szenario-Schlüssel `nach_aufruf`: Zustände einmalig nach dem ersten Schreibbefehl auf `eid` setzen, auch wenn HA ihn abweist."""
         for other, st in self.hass.on_call.pop(eid, {}).items():
             self.hass.states.set(other, st.get("state"), st.get("attrs"), last_updated=age_ts(st))
 
@@ -302,6 +325,7 @@ class FakeHass:
         self.events: list = []
         self.followers: dict[str, list[tuple[str, float, float]]] = {}
         self.on_call: dict[str, dict] = {}   # entity_id -> Zustände, gesetzt nach dem ersten Schreibbefehl darauf
+        self.write_failures: dict = {}   # entity_id -> True (jeder Schreibbefehl scheitert) oder Anzahl scheiternder
         self.geraet: dict = {}   # entity_id -> tests.geraet.Entity
         self._tracker_seq = 0
         self._tracker_actions: dict[int, tuple[str, object, object]] = {}   # Handle -> (Art, Ziel, Callback)

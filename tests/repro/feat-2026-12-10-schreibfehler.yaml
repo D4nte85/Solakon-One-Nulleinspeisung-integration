@@ -1,0 +1,17 @@
+titel: Schreibfehler der Ausgangsleistung — Schreibwarnung und Zyklusende statt Fehler in der Regelschleife
+bezug: 2026-12-10-schreibfehler-melden-design
+# Entladen mit Netzbezug, die Geräteintegration lehnt den Schreibbefehl der Ausgangsleistung ab.
+# Der Regelzyklus endet mit einer Schreibwarnung in der Fehlerkette, ohne Exception im Log.
+netz: 300
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true}
+    flags: {cycle_active: true}
+    sensoren: {soc: 60, modus: "1", leistung: 100, ist: 100}
+schritte:
+  - nach: 0
+    schreibfehler: {entity: a.leistung}
+erwartet:
+  - aufruf: {entity: a.leistung}
+  - zustand_nicht: {last_error: ""}
+  - kein_log: Fehler in Regelschleife

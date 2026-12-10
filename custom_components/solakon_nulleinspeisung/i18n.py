@@ -313,6 +313,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "de": "Nullung der Ausgangsleistung nach {attempts} Versuchen nicht bestätigt (Ist: {actual:.0f} W)",
         "en": "Output zeroing not confirmed after {attempts} attempts (actual: {actual:.0f} W)",
     },
+    "warn_write_failed": {
+        "de": "Schreibbefehl {entity} = {value} gescheitert: {error}",
+        "en": "Write command {entity} = {value} failed: {error}",
+    },
     "warn_output_stuck": {
         "de": "Ausgang bleibt bei {actual:.0f} W statt {limit:.0f} W — zurück in den Ruhezustand",
         "en": "Output stays at {actual:.0f} W instead of {limit:.0f} W — back to rest",

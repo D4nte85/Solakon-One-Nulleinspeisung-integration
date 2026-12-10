@@ -125,6 +125,7 @@ schritte:             # je Schritt: Uhr vor, Sensoren setzen, regeln
     settings: {tariff_enabled: false}   # optional: über async_update_settings der Instanz a
     wer: a            # a | all
     nach_aufruf: {entity: a.export, setzen: {a.solar: unavailable}}   # optional: einmalig nach dem ersten Schreibbefehl auf entity, auch wenn HA ihn abweist
+    schreibfehler: {entity: a.leistung, anzahl: 1}   # optional, auch als Liste: Schreibbefehle auf entity scheitern (ohne anzahl alle im Schritt)
 erwartet:
   - schritt: alle     # Nummer ab 1, letzter (Standard) oder alle
     kein_aufruf: {entity: a.leistung, wert_min: 1201}
@@ -137,6 +138,8 @@ erwartet:
 ```
 
 `nach_aufruf` setzt Sensoren mitten im Regelzyklus, sobald die Integration zum ersten Mal auf `entity` schreibt, auch wenn HA den Wert abweist. So lässt sich ein Ausfall zwischen zwei Lesungen desselben Regelzyklus nachstellen. Der Eintrag gilt nur für seinen Schritt.
+
+`schreibfehler` lässt Schreibbefehle auf `entity` scheitern, wie die Geräteintegration ab 2.0.0: Der Wert bleibt stehen, ein blockierender Aufruf bekommt `HomeAssistantError`. Mit `anzahl` scheitern nur die ersten n Aufrufe des Schritts. Ein Wert außerhalb des Bereichs der Entität wirft bei blockierendem Aufruf `ServiceValidationError`.
 
 `zustand` prüft Attribute aus `COORD_ATTRS` in `harness.py` auf Gleichheit; der Schlüssel ist der Pfad am Coordinator (`display.operating_state`, `surplus.prev_actual`, `dyn.offsets.z1_night`). `zustand_nicht` auf Ungleichheit (z. B. `last_error: ""` für „Fehlermeldung gesetzt"). `aufruf`/`kein_aufruf` prüfen
 die Schreibbefehle eines Schritts auf eine Entity, optional mit `wert`, `wert_min`,

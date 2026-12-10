@@ -155,7 +155,7 @@ def spec_aus(szenario: dict) -> dict:
             "states": states,
         })
     for nr, schritt in enumerate(szenario.get("schritte") or [{}], 1):
-        unbekannt = set(schritt) - {"nach", "setzen", "settings", "wer", "nach_aufruf"}
+        unbekannt = set(schritt) - {"nach", "setzen", "settings", "wer", "nach_aufruf", "schreibfehler"}
         if unbekannt:
             raise SzenarioFehler(f"Schritt {nr}: unbekannte Felder {sorted(unbekannt)}")
         if schritt.get("wer", "a") not in ("a", "all"):
@@ -177,6 +177,15 @@ def spec_aus(szenario: dict) -> dict:
                 for eid, einheit, wert in (
                     (*entity_id(k, prefixe), w) for k, w in (nach_aufruf.get("setzen") or {}).items())
             }}
+        if schreibfehler := schritt.get("schreibfehler"):
+            eintraege = schreibfehler if isinstance(schreibfehler, list) else [schreibfehler]
+            step["write_failures"] = {}
+            for eintrag in eintraege:
+                unbekannt = set(eintrag) - {"entity", "anzahl"}
+                if unbekannt or "entity" not in eintrag:
+                    raise SzenarioFehler(f"Schritt {nr}: schreibfehler braucht entity, unbekannt {sorted(unbekannt)}")
+                ziel, _ = entity_id(eintrag["entity"], prefixe)
+                step["write_failures"][ziel] = eintrag.get("anzahl", True)
         spec["steps"].append(step)
     return spec
 

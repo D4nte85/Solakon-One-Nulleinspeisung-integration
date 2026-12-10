@@ -1,7 +1,11 @@
-"""Meldungen eines Regelzyklus als Bausteine: weiche Fehler, harter Fehler, Schreibwarnung."""
+"""Meldungen eines Regelzyklus als Bausteine: weiche Fehler, harter Fehler, Schreibwarnung; Abbruch nach einem Schreibfehler."""
 from __future__ import annotations
 
 from .i18n import Msg
+
+
+class WriteFailed(Exception):
+    """Schreibfehler an Ausgangsleistung oder Modus; beendet den Regelzyklus, die Schreibwarnung steht schon."""
 
 
 class CycleMessages:

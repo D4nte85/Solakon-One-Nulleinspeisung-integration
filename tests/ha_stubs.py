@@ -428,6 +428,10 @@ class ConfigEntryNotReady(HomeAssistantError):
     pass
 
 
+class ServiceValidationError(HomeAssistantError):
+    pass
+
+
 class StaticPathConfig(tuple):
     def __new__(cls, url, path, cache):
         return tuple.__new__(cls, (url, path, cache))
@@ -508,7 +512,7 @@ def install() -> None:
             SelectSelectorMode=SelectSelectorMode, SelectOptionDict=SelectOptionDict,
             BooleanSelector=BooleanSelector)
     _module("homeassistant.exceptions", ConfigEntryNotReady=ConfigEntryNotReady,
-            HomeAssistantError=HomeAssistantError,
+            HomeAssistantError=HomeAssistantError, ServiceValidationError=ServiceValidationError,
             UnsupportedStorageVersionError=UnsupportedStorageVersionError)
     _module("homeassistant.components.http", StaticPathConfig=StaticPathConfig)
     _module("homeassistant.components.websocket_api", websocket_command=websocket_command,

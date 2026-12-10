@@ -546,7 +546,7 @@ class Lauf:
             coord.surplus.prev_actual = inst["prev_actual"]
 
     async def schritte(self):
-        """Je Schritt: Uhr vor, Protokoll leer, fällige Schreibaufträge, Zustände und `on_call` setzen; liefert (Index, Schritt)."""
+        """Je Schritt: Uhr vor, Protokoll leer, fällige Schreibaufträge, Zustände, `on_call` und `write_failures` setzen; liefert (Index, Schritt)."""
         hass = self.hass
         for idx, step in enumerate(self.spec["steps"]):
             h.CLOCK.now += step["advance"]
@@ -554,8 +554,10 @@ class Lauf:
             hass.write_due_stores()
             _apply_states(hass, step["set"])
             hass.on_call = {eid: dict(states) for eid, states in step.get("on_call", {}).items()}
+            hass.write_failures = dict(step.get("write_failures", {}))
             yield idx, step
             hass.on_call = {}
+            hass.write_failures = {}
 
     @staticmethod
     def aenderungen(step) -> list[tuple[str, dict]]:
