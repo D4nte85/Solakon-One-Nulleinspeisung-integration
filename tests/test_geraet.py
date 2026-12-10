@@ -32,7 +32,7 @@ def test_attribute_an_zustaenden():
     hass, data = _hass()
     leistung = hass.states.get(data[C.CONF_ACTIVE_POWER]).attributes
     assert (leistung["min"], leistung["max"], leistung["step"]) == (-100000, 100000, 100)
-    assert hass.states.get(data[C.CONF_MODE_SELECT]).attributes["options"][-1] == "15"
+    assert hass.states.get(data[C.CONF_MODE_SELECT]).attributes["options"] == ["0", "1", "3"]
     assert hass.states.get(data[C.CONF_SOC_SENSOR]).attributes["unit_of_measurement"] == "%"
 
 

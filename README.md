@@ -19,7 +19,9 @@ Die Integration regelt die Ausgangsleistung des Wechselrichters über einen **PI
 > - **ab HA 2026.11:** Einstellungen → Marketplace → *Über Link hinzufügen* → obige URL als *GitHub-Link* → *Hinzufügen* (verlangt eine GitHub-Verbindung)
 > - **bis HA 2026.10:** HACS → Integrationen → ⋮ → *Benutzerdefiniertes Repository hinzufügen* → obige URL, Kategorie **Integration**
 >
-> **Max. Entladestrom:** Die Entität `number.solakon_one_maximaler_entladestrom` ist dort **standardmäßig deaktiviert**. Ohne sie kann der Entladestrom nicht gesteuert werden. Das Einrichtungsformular erkennt das und aktiviert sie beim Absenden (Ankreuzfeld *Deaktivierte Entitäten aktivieren*, siehe [Einrichtung](#einrichtung)).
+> **Deaktivierte Entitäten:** Der Max. Entladestrom (`number.solakon_one_maximaler_entladestrom`) ist dort **standardmäßig deaktiviert**, ab Version 2.0.0 auf neuen Installationen auch Modus fernsteuern, Fernsteuerung Leistung, Fernsteuerung Zeitüberschreitung und Fernsteuerung Restzeit. Ohne sie kann die Integration nicht regeln. Das Einrichtungsformular erkennt das und aktiviert sie beim Absenden (Ankreuzfeld *Deaktivierte Entitäten aktivieren*, siehe [Einrichtung](#einrichtung)).
+>
+> **Steuerung durch Home Assistant:** Den Schalter „Steuerung durch Home Assistant“ der Geräteintegration (ab 2.0.0) **aus** lassen, solange die Integration regelt. Ist er an, schreibt die Geräteintegration bei jeder Abfrage eigenen Modus und Sollwert und regelt gegen die Integration.
 
 ## Inhalt
 
@@ -272,7 +274,7 @@ Nach dem Neustart unter **Einstellungen → Geräte & Dienste → Integration hi
 Die Einrichtung hat zwei Schritte:
 
 1. **Gerät wählen:** Die Liste zeigt die Solakon-Geräte der Solakon-ONE-Integration, die noch keine Instanz steuern. Aus dem gewählten Gerät werden die Solakon-Entitäten vorbelegt. Sie werden über ihren Schlüssel in der Solakon-ONE-Integration gefunden, nicht über die Entitäts-ID, also unabhängig von Sprache, Bereich und Umbenennungen. Wird kein Gerät gefunden, erscheint ein Hinweis, und es geht mit der Zuweisung von Hand weiter.
-2. **Entitäten zuordnen:** **Instanzname** (vorbelegt mit dem Gerätenamen; wird zum Gerätenamen in HA, relevant bei mehreren Instanzen, siehe [Multi-Instancing](#multi-instancing)), Netz-Leistungssensor und die vorbelegten Solakon-Entitäten; jedes Feld lässt sich ändern. Ist eine zugewiesene Entität in der Solakon-ONE-Integration deaktiviert (ab Werk der Max. Entladestrom), nennt das Formular sie; das vorab angekreuzte Feld **Deaktivierte Entitäten aktivieren** aktiviert sie beim Absenden. Die Solakon-ONE-Integration wird danach neu geladen.
+2. **Entitäten zuordnen:** **Instanzname** (vorbelegt mit dem Gerätenamen; wird zum Gerätenamen in HA, relevant bei mehreren Instanzen, siehe [Multi-Instancing](#multi-instancing)), Netz-Leistungssensor und die vorbelegten Solakon-Entitäten; jedes Feld lässt sich ändern. Ist eine zugewiesene Entität in der Solakon-ONE-Integration deaktiviert (ab Werk der Max. Entladestrom, ab Geräteintegration 2.0.0 auf neuen Installationen auch die vier Fernsteuerungs-Entitäten), nennt das Formular sie; das vorab angekreuzte Feld **Deaktivierte Entitäten aktivieren** aktiviert sie beim Absenden. Die Solakon-ONE-Integration wird danach neu geladen.
 
 **Entitäten anpassen** (Einstellungen → Geräte & Dienste → Solakon ONE Nulleinspeisung → *Konfigurieren*) läuft genauso. Das Gerät der Instanz ist vorgewählt, ersetzt werden aber nur Zuweisungen, deren Entität es nicht gibt; bestehende bleiben. Ein geänderter Instanzname wird auch zum Titel des Eintrags. Für einen Gerätewechsel die Felder von Hand ändern oder eine neue Instanz anlegen.
 

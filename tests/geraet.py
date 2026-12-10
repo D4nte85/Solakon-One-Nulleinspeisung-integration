@@ -70,7 +70,7 @@ ENTITIES: dict[str, Entity] = {
         einheit="W", device_class="power", min=0, max=1200, step=10, mode="box"),
     C.CONF_MODE_SELECT: Entity(
         "remote_control_mode", "select",
-        optionen=("0", "1", "3", "5", "7", "9", "11", "13", "15")),
+        optionen=("0", "1", "3")),
 }
 
 

@@ -5,6 +5,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+### Geändert
+
+- **Geräteintegration 2.0.0:** README nennt die auf neuen Installationen deaktivierten Fernsteuerungs-Entitäten, die das Einrichtungsformular aktiviert, und dass der Schalter „Steuerung durch Home Assistant“ aus bleiben muss. Die Testattrappe bietet für den Betriebsmodus nur noch `'0'`, `'1'` und `'3'` wie die Geräteintegration ab 2.0.0 (`README.md`, `tests/geraet.py`, `tests/test_geraet.py`).
+
 ## [3.9.7] – 2026-11-21
 
 ### Geändert
