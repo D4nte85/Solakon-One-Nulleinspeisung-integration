@@ -61,7 +61,9 @@ Die Geräteseite der Attrappe folgt der offiziellen Geräte-Integration (Stand 1
 `min`/`max`/`step`, `mode` und Select-Optionen, belegt im Klon; es ist die einzige Quelle dafür und wird
 eingecheckt. Die Attribute stehen als Standard an den Zuständen, ein Szenario kann sie
 überschreiben. `number.set_value` außerhalb `min`/`max` und unbekannte Select-Optionen
-bleiben ohne Wirkung, wie in HA ohne `blocking`. Geschrieben wird `int(value)`, auf `step`
+bleiben ohne Wirkung; ein blockierender `number.set_value` außerhalb `min`/`max` bekommt
+wie in HA ein `ServiceValidationError`. Der Zustand steht sofort, wie nach einem blockierenden
+Schreibbefehl. Geschrieben wird `int(value)`, auf `step`
 wird nicht gerundet. Den Klon selbst lesen die Tests nicht (`conftest.py` schließt ihn von
 `pytest tests` aus); er dient beim Nachziehen einer
 neuen Version als Referenz:
