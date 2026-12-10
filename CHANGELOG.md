@@ -5,6 +5,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+## [3.9.8] – 2026-12-10
+
 ### Geändert
 
 - **Schreibfehler der Geräteintegration:** Ausgangsleistung, Modus, Entladestrom und Export-Limit schreiben mit `blocking=True`. Ab Geräteintegration 2.0.0 erreicht ein gescheiterter Schreibbefehl damit die Integration und erscheint als Warnung „Schreibbefehl … gescheitert“ in der Fehlerkette. Bisher stand er nur im HA-Log. Scheitern Ausgangsleistung oder Modus, endet der Regelzyklus, statt mit einem Gerätezustand weiterzurechnen, den es nicht gibt. Bei einem gescheiterten Moduswechsel bleiben Zyklus-, Überschuss- und Lade-Status auf dem alten Stand. Ein gescheitertes Nullen wird sofort bis zu zweimal wiederholt. Die Abschaltsequenz versucht jeden Schritt. Der Timer-Toggle bleibt unverändert. Weil die Integration jetzt wartet, sieht der Rest des Regelzyklus den geschriebenen Modus und Sollwert; nach einem Moduswechsel läuft er schon im neuen Modus, bisher erst im nächsten Regelzyklus. Der Schreibzeitpunkt gilt ab dem Absenden des Befehls (`device_writes.py` — Schreibbefehle aus `coordinator.py` herausgelöst —, `coordinator.py`, `output.py`, `messages.py`, `i18n.py`, README Punkte 13, 16 und 17).
