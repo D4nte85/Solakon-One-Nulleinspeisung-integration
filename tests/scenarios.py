@@ -194,6 +194,8 @@ def gen_instance(rng, prefix, grid_sensor="sensor.grid") -> dict:
         key, value = _pick(rng, INVALID_SETTINGS)
         settings[key] = value
     export_limit = _chance(rng, 0.8)
+    if export_limit:  # Bestand mit Export-Limit-Entität nach der Migration auf Settings 2.4
+        settings[C.S_EXPORT_LIMIT_MODE] = C.EXPORT_LIMIT_HARD
     cycle, surplus = _chance(rng, 0.45), _chance(rng, 0.2)
     ac, tariff = _chance(rng, 0.15), _chance(rng, 0.12)
     session = "tariff_charge" if tariff else "ac_charge" if ac else "none"
@@ -428,7 +430,8 @@ def gen_settings_change(rng) -> dict:
     spec = gen_cycle(rng, 1)
     base = spec["instances"][0]["settings"]
     changes = {}
-    for key in rng.sample(sorted(base), rng.randint(1, 6)):
+    # Ohne den Modus des Export-Limit-Abgleichs, den gen_cycle nur bei zugeordneter Entität setzt.
+    for key in rng.sample(sorted(k for k in base if k != C.S_EXPORT_LIMIT_MODE), rng.randint(1, 6)):
         val = base[key]
         if isinstance(val, bool):
             changes[key] = not val

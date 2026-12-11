@@ -1,0 +1,22 @@
+titel: Export-Limit-Abgleich schreibt je Modus nichts, den festen Wert oder max(Zone-0-Limit, Zone-1/2-Limit)
+bezug: 2026-12-11-export-limit-abgleich-design
+# a: Modus Aus, im Gerät 500 W, bleibt stehen. b: Fester Wert 600 W, im Gerät 800 W.
+# c: Hard-Limits mit Zone-1/2-Limit 900 W, im Gerät 800 W.
+netz: 100
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true, export_limit_mode: "off"}
+    sensoren: {soc: 60, modus: "1", export: 500}
+  - prefix: b
+    settings: {regulation_enabled: true, export_limit_mode: fixed, export_limit_value: 600}
+    sensoren: {soc: 60, modus: "1", export: 800}
+  - prefix: c
+    settings: {regulation_enabled: true, export_limit_mode: hard_limits, hard_limit_z1: 900}
+    sensoren: {soc: 60, modus: "1", export: 800}
+schritte:
+  - nach: 0
+    wer: all
+erwartet:
+  - kein_aufruf: {entity: a.export}
+  - aufruf: {entity: b.export, wert: 600}
+  - aufruf: {entity: c.export, wert: 900}

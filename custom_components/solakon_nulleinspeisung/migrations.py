@@ -9,8 +9,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers import entity_registry as er
 
 from .const import (
-    CHARGE_SESSION_KEY, CONF_GRID_SENSOR, DIST_GLOBAL_MAX, DIST_MODE, DOMAIN, S_HARD_LIMIT_Z0, S_HARD_LIMIT_Z1, S_PV_FORECAST_SENSOR,
-    SESSION_AC, SESSION_GRID, SESSION_NONE, SESSION_TARIFF, STORAGE_MINOR_VERSION, STORAGE_VERSION,
+    CHARGE_SESSION_KEY, CONF_EXPORT_LIMIT, CONF_GRID_SENSOR, DIST_GLOBAL_MAX, DIST_MODE, DOMAIN, S_HARD_LIMIT_Z0, S_HARD_LIMIT_Z1, S_PV_FORECAST_SENSOR,
+    EXPORT_LIMIT_HARD, S_EXPORT_LIMIT_MODE, SESSION_AC, SESSION_GRID, SESSION_NONE, SESSION_TARIFF,
+    STORAGE_MINOR_VERSION, STORAGE_VERSION,
     capacity_key,
 )
 from .schema import InvalidSettings
@@ -98,6 +99,16 @@ def _session_from_flags(data: dict) -> dict:
     return migrated
 
 
+def _export_limit_mode(hass: HomeAssistant, entry_id: str, data: dict) -> dict:
+    """Settings 2.3 → 2.4: Modus `hard_limits` des Export-Limit-Abgleichs, wenn die Instanz eine
+    Export-Limit-Entität zugeordnet hat; sonst gilt der Standard `off`.
+    """
+    entry = next((e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id == entry_id), None)
+    if entry is None or not entry.data.get(CONF_EXPORT_LIMIT):
+        return data
+    return {**data, S_EXPORT_LIMIT_MODE: EXPORT_LIMIT_HARD}
+
+
 class SolakonStore(Store):
     """Store, dessen ausstehender `async_delay_save` sich vor dem Abräumen sofort schreiben lässt."""
 
@@ -142,13 +153,15 @@ class SolakonSettingsStore(SolakonStore):
     async def _async_migrate_func(
         self, old_major_version: int, old_minor_version: int, old_data: dict
     ) -> dict:
-        """Schritte von der gespeicherten Version bis 2.3; neuere Stände bleiben unverändert."""
+        """Schritte von der gespeicherten Version bis 2.4; neuere Stände bleiben unverändert."""
         if old_major_version < 2:
             old_data = _settings_v2(old_data)
         if (old_major_version, old_minor_version) < (2, 2):
             old_data = await _capacity_to_dist(self.hass, self.entry_id, old_data)
         if (old_major_version, old_minor_version) < (2, 3):
             old_data = _session_from_flags(old_data)
+        if (old_major_version, old_minor_version) < (2, 4):
+            old_data = _export_limit_mode(self.hass, self.entry_id, old_data)
         return old_data
 
 

@@ -773,7 +773,8 @@ class SolakonCoordinator:
             return
 
         # ── 7. Export-Limit und Tariflage ────────────────────────────────────
-        await self.writes.export_limit(limits.export)
+        if limits.export is not None and not await self.writes.export_limit(limits.export):
+            self._messages.warn(("warn_export_limit_unassigned", {}))
 
         price, unit, price_warning = tariff_price(self.hass, cs.tariff_enabled, tariff_sensor)
         tariff = self.tariff.assess(

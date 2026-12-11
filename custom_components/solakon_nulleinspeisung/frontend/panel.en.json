@@ -128,7 +128,7 @@
     },
     "hard_limit_z0": {
       "l": "Hard Limit Zone 0 — Surplus (W)",
-      "d": "Output power ceiling in Zone 0 (surplus feed-in). The inverter is set to this value while surplus is active. Typically the legal maximum (e.g. 800 W). If the optional export-limit entity is configured, max(Z0, Z1) is written to it in every regulation cycle. Can also be set via the entity “Zone 0 limit”."
+      "d": "Output power ceiling in Zone 0 (surplus feed-in). The inverter is set to this value while surplus is active. Typically the legal maximum (e.g. 800 W). With export limit sync “Hard limits”, max(Z0, Z1) is used as the export limit. Can also be set via the entity “Zone 0 limit”."
     },
     "hard_limit_z1": {
       "l": "Hard Limit Zone 1 / 2 — Discharge (W)",
@@ -137,6 +137,15 @@
     "discharge_max": {
       "l": "Max. Discharge Current Zone 1 (A)",
       "d": "Discharge current in Zone 1 and at rest in mode 0. Zone 2, rest in mode 1, AC charging, tariff charging and grid charging automatically set 0 A. Surplus sets 2 A."
+    },
+    "export_limit_mode": {
+      "l": "Export limit sync",
+      "d": "What the integration writes to the device's export limit (grid output power limit) in every regulation cycle. Off: nothing, the value from the app stays. Fixed value: the value below. Hard limits: max(hard limit Z0, hard limit Z1). If the export limit deviates, e.g. after a change in the app, the integration writes it back. Default off; instances with an assigned export-limit entity were set to hard limits on update, their previous behaviour. Can also be set via the entity “Export limit sync”.",
+      "c": { "off": "Off", "fixed": "Fixed value", "hard_limits": "Hard limits" }
+    },
+    "export_limit_value": {
+      "l": "Export limit fixed value (W)",
+      "d": "Export limit in the mode fixed value. Default 800 W. The official device integration accepts at most 800 W; a higher value shows up there as a write error in every regulation cycle. Can also be set via the entity “Export limit value”."
     },
     "offset_1": {
       "l": "Offset Zone 1 (W)",

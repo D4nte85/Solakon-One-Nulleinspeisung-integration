@@ -5,6 +5,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Export-Limit-Abgleich abschaltbar oder mit festem Wert:** Ein Modus im **Zonen**-Tab und als Entität `select.*_export_limit_abgleich` legt fest, was der Regelzyklus ins Export-Limit des Geräts schreibt. Aus schreibt nichts, Fester Wert schreibt den Wert aus `number.*_export_limit_fester_wert` (100–1200 W, Standard 800 W), Hard-Limits wie bisher `max(Zone-0-Limit, Zone-1/2-Limit)`. Standard ist Aus. Eine einmalige Migration (Settings 2.4) setzt bestehende Instanzen mit zugeordneter Export-Limit-Entität auf Hard-Limits, damit ihr Verhalten gleich bleibt. Steht der Modus nicht auf Aus und ist keine Entität zugeordnet, warnt der Status-Tab (`const.py`, `schema.py`, `limits.py`, `device_writes.py`, `coordinator.py`, `migrations.py`, `select.py`, `number.py`, `i18n.py`, Panel, README Hinweis 11).
+
 ## [3.9.8] – 2026-12-10
 
 ### Geändert

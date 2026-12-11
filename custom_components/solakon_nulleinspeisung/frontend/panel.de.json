@@ -128,7 +128,7 @@
     },
     "hard_limit_z0": {
       "l": "Hard Limit Zone 0 — Surplus (W)",
-      "d": "Ausgangsleistungs-Obergrenze in Zone 0 (Surplus). Der WR wird auf diesen Wert gesetzt solange Surplus aktiv ist. Typisch: gesetzliches Maximum (z. B. 800 W). Ist die optionale Export-Limit-Entität konfiguriert, wird max(Z0, Z1) in jedem Regelzyklus dorthin geschrieben. Auch als Entität „Zone-0-Limit“ setzbar."
+      "d": "Ausgangsleistungs-Obergrenze in Zone 0 (Surplus). Der WR wird auf diesen Wert gesetzt solange Surplus aktiv ist. Typisch: gesetzliches Maximum (z. B. 800 W). Im Export-Limit-Abgleich „Hard-Limits“ gilt max(Z0, Z1) als Export-Limit. Auch als Entität „Zone-0-Limit“ setzbar."
     },
     "hard_limit_z1": {
       "l": "Hard Limit Zone 1 / 2 — Entladung (W)",
@@ -137,6 +137,15 @@
     "discharge_max": {
       "l": "Max. Entladestrom Zone 1 (A)",
       "d": "Entladestrom in Zone 1 und in der Ruhe in Modus 0. Zone 2, die Ruhe in Modus 1, AC Laden, Tarif-Laden und Netz-Laden setzen automatisch 0 A. Surplus setzt 2 A."
+    },
+    "export_limit_mode": {
+      "l": "Export-Limit-Abgleich",
+      "d": "Was die Integration in jedem Regelzyklus in das Export-Limit des Geräts (Netz-Ausgangsleistungsgrenze) schreibt. Aus: nichts, der Wert aus der App bleibt. Fester Wert: der Wert darunter. Hard-Limits: max(Hard-Limit-Z0, Hard-Limit-Z1). Weicht das Export-Limit ab, etwa nach einer Änderung in der App, schreibt die Integration es zurück. Standard Aus; Instanzen mit zugeordneter Export-Limit-Entität kamen beim Update auf Hard-Limits, ihr bisheriges Verhalten. Auch als Entität „Export-Limit-Abgleich“ setzbar.",
+      "c": { "off": "Aus", "fixed": "Fester Wert", "hard_limits": "Hard-Limits" }
+    },
+    "export_limit_value": {
+      "l": "Export-Limit fester Wert (W)",
+      "d": "Export-Limit im Modus Fester Wert. Standard 800 W. Die offizielle Geräteintegration nimmt höchstens 800 W an; ein höherer Wert erscheint dort in jedem Regelzyklus als Schreibfehler. Auch als Entität „Export-Limit fester Wert“ setzbar."
     },
     "offset_1": {
       "l": "Offset Zone 1 (W)",

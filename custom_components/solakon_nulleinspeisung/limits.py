@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .const import DEVICE_MAX_POWER
+from .const import DEVICE_MAX_POWER, EXPORT_LIMIT_FIXED, EXPORT_LIMIT_HARD
 from .schema import CycleSettings
 
 
@@ -13,14 +13,14 @@ class PowerLimits:
 
     `zone0` und `zone12` sind die Hard-Limits, gedeckelt auf Gerätegrenze und
     zugeteilte Leistung. `ac` ist die AC-Ladegrenze auf Gerätegrenze, `export` der
-    Sollwert des Export-Limits aus den Panel-Werten, `pv_reserve` die PV-Ladereserve
-    für den PV-Deckel der PI-Phase.
+    Sollwert des Export-Limit-Abgleichs (None im Modus `off`), `pv_reserve` die
+    PV-Ladereserve für den PV-Deckel der PI-Phase.
     """
 
     zone0: int
     zone12: int
     ac: int
-    export: int
+    export: int | None
     pv_reserve: int
 
     def zone_max(self, surplus_active: bool) -> int:
@@ -53,6 +53,17 @@ def pv_cap_reason(sister_charging: bool, charging_to_target: bool, battery_prior
     return ""
 
 
+def export_target(cs: CycleSettings) -> int | None:
+    """Sollwert des Export-Limit-Abgleichs: fester Wert, `max(Zone-0-Limit, Zone-1/2-Limit)`
+    oder None im Modus `off`.
+    """
+    if cs.export_limit_mode == EXPORT_LIMIT_FIXED:
+        return int(cs.export_limit_value)
+    if cs.export_limit_mode == EXPORT_LIMIT_HARD:
+        return max(cs.hard_limit_z0, cs.hard_limit_z1)
+    return None
+
+
 def power_limits(cs: CycleSettings, allocated: float | None) -> PowerLimits:
     """Grenzen aus dem Schnappschuss und der zugeteilten Leistung; `None` ohne Zuteilung."""
     def cap(limit: int) -> int:
@@ -65,6 +76,6 @@ def power_limits(cs: CycleSettings, allocated: float | None) -> PowerLimits:
         zone0=cap(cs.hard_limit_z0),
         zone12=cap(cs.hard_limit_z1),
         ac=int(min(cs.ac_power_limit, DEVICE_MAX_POWER)),
-        export=max(cs.hard_limit_z0, cs.hard_limit_z1),
+        export=export_target(cs),
         pv_reserve=cs.pv_reserve,
     )

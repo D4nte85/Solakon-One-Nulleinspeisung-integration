@@ -1,4 +1,4 @@
-"""Speichermigrationen: Kapazitätssensor in die Verteilung (2.2), Lade-Flags zur Lade-Session (2.3), Binärsensoren (Entry 1.2)."""
+"""Speichermigrationen: Kapazitätssensor in die Verteilung (2.2), Lade-Flags zur Lade-Session (2.3), Modus des Export-Limit-Abgleichs (2.4), Binärsensoren (Entry 1.2)."""
 from __future__ import annotations
 
 import asyncio
@@ -12,10 +12,12 @@ DIST_KEY = f"{DOMAIN}_distribution"
 CAP_KEY = "inst_entry_a_capacity_sensor"
 
 
-def _setup(dist=None):
-    """Hass mit einem Eintrag `entry_a` am Netzsensor `sensor.grid` und geladenem Verteilungsspeicher."""
+def _setup(dist=None, export_limit=False):
+    """Hass mit einem Eintrag `entry_a` am Netzsensor `sensor.grid` und geladenem Verteilungsspeicher;
+    mit `export_limit` ist eine Export-Limit-Entität zugeordnet.
+    """
     hass = h.FakeHass("de")
-    hass.config_entries.entries = [h.FakeEntry("entry_a", h.entry_data("a"))]
+    hass.config_entries.entries = [h.FakeEntry("entry_a", h.entry_data("a", export_limit=export_limit))]
     if dist is not None:
         h.put_store(hass, DIST_KEY, dist)
     asyncio.run(h.group_store_mod.async_load(hass))
@@ -57,7 +59,7 @@ def test_version_1_durchlaeuft_beide_schritte():
 def test_neuere_nebenversion_bleibt_unveraendert():
     _, store = _setup()
     data = {"zone1_limit": 50, mig.OLD_CAPACITY_SENSOR: "sensor.cap_a", "ac_charge_active": True}
-    assert _migrate(store, 2, 4, data) == data
+    assert _migrate(store, 2, 5, data) == data
 
 
 def test_ohne_gruppenspeicher_bricht_die_migration_ab():
@@ -89,6 +91,16 @@ def test_mehrere_lade_flags_ergeben_keine_session():
     _, store = _setup()
     out = _migrate(store, 2, 2, {"ac_charge_active": True, "tariff_charge_active": True})
     assert out == {"charge_session": "none"}
+
+
+def test_mit_export_limit_entitaet_wird_der_modus_hard_limits():
+    _, store = _setup(export_limit=True)
+    assert _migrate(store, 2, 3, {"zone1_limit": 50}) == {"zone1_limit": 50, "export_limit_mode": "hard_limits"}
+
+
+def test_ohne_export_limit_entitaet_bleibt_der_modus_offen():
+    _, store = _setup(export_limit=False)
+    assert _migrate(store, 2, 3, {"zone1_limit": 50}) == {"zone1_limit": 50}
 
 
 def test_entry_migration_entfernt_die_binaersensoren_der_lade_flags():

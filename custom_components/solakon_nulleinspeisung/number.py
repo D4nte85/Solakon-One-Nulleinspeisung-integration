@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import group_store, runtime
 from .const import (
-    DIST_GLOBAL_MAX, DIST_SCHEMA, DOMAIN, S_HARD_LIMIT_Z0, S_HARD_LIMIT_Z1, S_TARGET_GRID_POWER, S_TARGET_SOC,
+    DIST_GLOBAL_MAX, DIST_SCHEMA, DOMAIN, S_EXPORT_LIMIT_VALUE, S_HARD_LIMIT_Z0, S_HARD_LIMIT_Z1, S_TARGET_GRID_POWER, S_TARGET_SOC,
     SETTINGS_SCHEMA,
 )
 from .coordinator import SolakonCoordinator
@@ -200,5 +200,6 @@ async def async_setup_entry(
         SettingNumber(coord, S_TARGET_GRID_POWER, UnitOfPower.WATT, "mdi:transmission-tower-import"),
         SettingNumber(coord, S_HARD_LIMIT_Z0,     UnitOfPower.WATT, "mdi:solar-power"),
         SettingNumber(coord, S_HARD_LIMIT_Z1,     UnitOfPower.WATT, "mdi:battery-arrow-down"),
+        SettingNumber(coord, S_EXPORT_LIMIT_VALUE, UnitOfPower.WATT, "mdi:transmission-tower-export"),
     ])
     await carriers(hass).add(entry.entry_id, add, coord.grid_sensor)

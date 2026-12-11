@@ -7,7 +7,7 @@ bezug: fix-2026-09-26-zweitlesung-ohne-pruefung
 netz: 5
 instanzen:
   - prefix: a
-    settings: {regulation_enabled: true}
+    settings: {regulation_enabled: true, export_limit_mode: hard_limits}
     sensoren: {soc: 40, solar: 600, modus: "1", leistung: 300, export: 0}
 schritte:
   - nach: 0

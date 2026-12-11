@@ -84,14 +84,15 @@ class DeviceWrites:
         """Entladestrom setzen — nur wenn aktueller Wert abweicht."""
         await self.number(self._cfg()[CONF_DISCHARGE_CURRENT], amps, only_if_changed=True)
 
-    async def export_limit(self, target: int) -> None:
-        """grid_export_power_limit korrigieren wenn von Soll abgewichen — nur wenn Entity konfiguriert."""
+    async def export_limit(self, target: int) -> bool:
+        """Export-Limit auf `target` korrigieren, wenn es abweicht; False, wenn keine Entität zugeordnet ist."""
         export_entity = self._cfg().get(CONF_EXPORT_LIMIT, "")
         if not export_entity:
-            return
+            return False
         current = self._read_number(export_entity, -1)
         if await self.number(export_entity, target, only_if_changed=True, current=current):
             _LOGGER.info("Solakon: Export-Limit korrigiert %d → %d W", int(current), target)
+        return True
 
     async def _call(
         self, domain: str, service: str, data: dict[str, Any], *, ends_cycle: bool, blocking: bool = True,

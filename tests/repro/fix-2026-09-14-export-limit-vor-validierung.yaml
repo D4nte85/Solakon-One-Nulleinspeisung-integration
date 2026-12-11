@@ -4,7 +4,7 @@ bezug: fix-2026-09-14-export-limit-vor-validierung
 netz: 100
 instanzen:
   - prefix: a
-    settings: {regulation_enabled: true, zone1_limit: 20, zone3_limit: 20}
+    settings: {regulation_enabled: true, export_limit_mode: hard_limits, zone1_limit: 20, zone3_limit: 20}
     sensoren: {soc: 60, modus: "1", export: 100}
 schritte:
   - nach: 0

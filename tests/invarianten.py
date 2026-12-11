@@ -707,7 +707,13 @@ def k5(c: Ctx):
     eid = c.cfg.get(C.CONF_EXPORT_LIMIT)
     if not eid or not c.normal():
         return None
-    soll = max(c.settings[C.S_HARD_LIMIT_Z0], c.settings[C.S_HARD_LIMIT_Z1])
+    modus = c.settings.get(C.S_EXPORT_LIMIT_MODE, C.SETTINGS_DEFAULTS[C.S_EXPORT_LIMIT_MODE])
+    if modus == C.EXPORT_LIMIT_FIXED:
+        soll = c.settings.get(C.S_EXPORT_LIMIT_VALUE, C.SETTINGS_DEFAULTS[C.S_EXPORT_LIMIT_VALUE])
+    elif modus == C.EXPORT_LIMIT_HARD:
+        soll = max(c.settings[C.S_HARD_LIMIT_Z0], c.settings[C.S_HARD_LIMIT_Z1])
+    else:
+        return None
     ist = zahl(c.nachher, eid)
     if ist is None or abs(ist - soll) >= 1:
         return f"Export-Limit {ist} statt {soll}"

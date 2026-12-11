@@ -3,7 +3,7 @@ bezug: review-2026-11-16-lauf-12-kleinbefunde
 netz: 100
 instanzen:
   - prefix: a
-    settings: {regulation_enabled: true}
+    settings: {regulation_enabled: true, export_limit_mode: hard_limits}
     sensoren: {soc: 60, modus: "1", export: unavailable}
 schritte:
   - nach: 0

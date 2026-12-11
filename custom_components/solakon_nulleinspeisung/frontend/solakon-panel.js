@@ -7,6 +7,12 @@ const DOMAIN = "solakon_nulleinspeisung";
 // Text für den Einsatz in HTML maskieren.
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// Bedingung eines `dimIf`: `key` (Wahrheitswert) oder `key=wert` (Auswahlwert); liefert [Schlüssel, Prüfung].
+const dimRule = (dimIf) => {
+  const [key, want] = dimIf.split("=");
+  return [key, want === undefined ? (v) => !!v : (v) => v === want];
+};
+
 // Wert mit Einheit, ohne Wert der Platzhalter „—“.
 const withUnit = (v, unit) => v != null ? `${v} ${unit}` : "—";
 
@@ -147,6 +153,8 @@ const TAB_LAYOUT = {
           { k: "hard_limit_z0",            t: "num" },
           { k: "hard_limit_z1",            t: "num" },
           { k: "discharge_max",            t: "num" },
+          { k: "export_limit_mode",        t: "enum" },
+          { k: "export_limit_value",       t: "num", dimIf: "export_limit_mode=fixed" },
         ],
       },
       {
@@ -1224,9 +1232,11 @@ ${this._textsMissing ? `
 
     container.appendChild(colGrid);
 
-    for (const key of new Set(layout.cols.flatMap(c => c.fields.map(f => f.dimIf).filter(Boolean)))) {
-      container.querySelector(`input[data-key="${key}"]`)?.addEventListener("change", (e) => {
-        container.querySelectorAll(`[data-dim-if="${key}"]`).forEach(el => el.classList.toggle("dimmed", !e.target.checked));
+    for (const dimIf of new Set(layout.cols.flatMap(c => c.fields.map(f => f.dimIf).filter(Boolean)))) {
+      const [key, active] = dimRule(dimIf);
+      container.querySelector(`[data-key="${key}"]`)?.addEventListener("change", (e) => {
+        const value = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+        container.querySelectorAll(`[data-dim-if="${dimIf}"]`).forEach(el => el.classList.toggle("dimmed", !active(value)));
       });
     }
 
@@ -1250,7 +1260,8 @@ ${this._textsMissing ? `
       label: f => this._fl(f.k),
       desc: f => this._fd(f.k),
       placeholder: () => "sensor.xxx",
-      attr: f => f.t === "bool" ? `data-key="${f.k}"` : "",
+      choice: (c, f) => this._t.fields?.[f.k]?.c?.[c] || c,
+      attr: f => f.t === "bool" || f.t === "enum" ? `data-key="${f.k}"` : "",
     };
   }
 
@@ -1297,7 +1308,7 @@ ${this._textsMissing ? `
     } else if (f.t === "enum") {
       div = this._htmlEl(this._fieldHtml(label, desc,
         `<select ${src.attr(f)}>${(field?.choices || []).map(c =>
-          `<option value="${c}"${cur === c ? " selected" : ""}>${src.choice(c)}</option>`).join("")}</select>`));
+          `<option value="${c}"${cur === c ? " selected" : ""}>${src.choice(c, f)}</option>`).join("")}</select>`));
       div.querySelector("select").addEventListener("change", (e) => src.set(f.k, e.target.value));
     } else if (f.t === "entity") {
       const eid = `ep_${f.k}`;
@@ -1324,8 +1335,9 @@ ${this._textsMissing ? `
       div.innerHTML = `<div class="desc">${desc}</div>`;
     }
     if (f.dimIf) {
+      const [key, active] = dimRule(f.dimIf);
       div.dataset.dimIf = f.dimIf;
-      div.classList.toggle("dimmed", !src.get(f.dimIf));
+      div.classList.toggle("dimmed", !active(src.get(key)));
     }
     return div;
   }

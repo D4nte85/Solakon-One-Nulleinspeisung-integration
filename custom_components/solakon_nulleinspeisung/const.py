@@ -8,7 +8,7 @@ from typing import Any, NamedTuple
 
 DOMAIN = "solakon_nulleinspeisung"
 STORAGE_VERSION = 2
-STORAGE_MINOR_VERSION = 3
+STORAGE_MINOR_VERSION = 4
 VERSION = json.loads((Path(__file__).parent / "manifest.json").read_text())["version"]
 
 # -- Config-Entry Keys --------------------------------------------------------
@@ -39,7 +39,7 @@ DEVICE_KEYS = {
     CONF_EXPORT_LIMIT:       "grid_export_power_limit",
 }
 
-PLATFORMS = ["sensor", "switch", "binary_sensor", "number"]
+PLATFORMS = ["sensor", "switch", "binary_sensor", "number", "select"]
 
 # -- Gerätegrenze -------------------------------------------------------------
 # Maximale Ein- und Ausgangsleistung des Solakon ONE laut Datenblatt. Deckelt jeden
@@ -154,6 +154,11 @@ S_ZONE3_LIMIT   = "zone3_limit"
 S_DISCHARGE_MAX  = "discharge_max"
 S_HARD_LIMIT_Z0  = "hard_limit_z0"
 S_HARD_LIMIT_Z1  = "hard_limit_z1"
+# Export-Limit-Abgleich: Modus aus EXPORT_LIMIT_MODES und fester Wert für Modus `fixed`.
+S_EXPORT_LIMIT_MODE  = "export_limit_mode"
+S_EXPORT_LIMIT_VALUE = "export_limit_value"
+EXPORT_LIMIT_OFF, EXPORT_LIMIT_FIXED, EXPORT_LIMIT_HARD = "off", "fixed", "hard_limits"
+EXPORT_LIMIT_MODES = (EXPORT_LIMIT_OFF, EXPORT_LIMIT_FIXED, EXPORT_LIMIT_HARD)
 S_OFFSET_1      = "offset_1"
 S_OFFSET_2      = "offset_2"
 S_Z1_NIGHT_ENABLED = "z1_night_enabled"
@@ -324,6 +329,8 @@ SETTINGS_SCHEMA: dict[str, Field] = {
     S_DISCHARGE_MAX: _int(40, CURRENT, 1, DEVICE_MAX_CURRENT, 1),
     S_HARD_LIMIT_Z0: _int(800, POWER, 100, DEVICE_MAX_POWER, 50),
     S_HARD_LIMIT_Z1: _int(800, POWER, 100, DEVICE_MAX_POWER, 50),
+    S_EXPORT_LIMIT_MODE:  Field(EXPORT_LIMIT_OFF, "enum", choices=EXPORT_LIMIT_MODES),
+    S_EXPORT_LIMIT_VALUE: _int(800, POWER, 100, DEVICE_MAX_POWER, 50),
     S_OFFSET_1:      _int(30, SIGNED, -200, 300, 1),
     S_OFFSET_2:      _int(10, SIGNED, -200, 300, 1),
     S_Z1_NIGHT_ENABLED: _bool(),

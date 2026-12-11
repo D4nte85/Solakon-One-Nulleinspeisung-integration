@@ -37,6 +37,7 @@ const = importlib.import_module(PKG + ".const")
 sensor_mod = importlib.import_module(PKG + ".sensor")
 binary_mod = importlib.import_module(PKG + ".binary_sensor")
 switch_mod = importlib.import_module(PKG + ".switch")
+select_mod = importlib.import_module(PKG + ".select")
 entity_base_mod = importlib.import_module(PKG + ".entity_base")
 number_mod = importlib.import_module(PKG + ".number")
 config_flow_mod = importlib.import_module(PKG + ".config_flow")
@@ -547,7 +548,7 @@ def build_entities(hass, coord) -> list:
     """Plattformen der Instanz laden; liefert die dabei hinzugefügten Entitäten."""
     added = hass.config_entries.entities.setdefault(coord.entry.entry_id, [])
     start = len(added)
-    for mod in (sensor_mod, binary_mod, switch_mod, number_mod):
+    for mod in (sensor_mod, binary_mod, switch_mod, number_mod, select_mod):
         _run_sync(mod.async_setup_entry(hass, coord.entry, hass.config_entries.adder(coord.entry.entry_id)))
     return added[start:]
 
@@ -574,7 +575,7 @@ def entity_state(entity, static=False) -> dict:
     if static:
         for name in STATIC_ENTITY_ATTRS:
             rec[name] = jsonable(getattr(entity, name))
-    for name in ("native_value", "is_on", "extra_state_attributes"):
+    for name in ("native_value", "is_on", "current_option", "extra_state_attributes"):
         try:
             value = getattr(type(entity), name, None)
             if value is None:

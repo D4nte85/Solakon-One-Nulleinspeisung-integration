@@ -202,6 +202,10 @@ class NumberEntity(Entity):
     pass
 
 
+class SelectEntity(Entity):
+    pass
+
+
 class NumberMode(str, Enum):
     AUTO = "auto"
     BOX = "box"
@@ -501,6 +505,7 @@ def install() -> None:
     _module("homeassistant.components.binary_sensor", BinarySensorEntity=BinarySensorEntity)
     _module("homeassistant.components.switch", SwitchEntity=SwitchEntity)
     _module("homeassistant.components.number", NumberEntity=NumberEntity, NumberMode=NumberMode)
+    _module("homeassistant.components.select", SelectEntity=SelectEntity)
     _module("homeassistant.const", EntityCategory=EntityCategory, UnitOfPower=UnitOfPower,
             PERCENTAGE="%", STATE_UNKNOWN="unknown", STATE_UNAVAILABLE="unavailable")
     _module("homeassistant.config_entries", ConfigFlow=ConfigFlow, OptionsFlow=OptionsFlow,

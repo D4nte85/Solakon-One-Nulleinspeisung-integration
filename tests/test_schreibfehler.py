@@ -68,7 +68,8 @@ def test_modus_gelingt_flags_folgen():
 @pytest.mark.parametrize("entity, eid", [("a.entladestrom", "number.a_discharge"), ("a.export", "number.a_export")])
 def test_nebenstelle_scheitert_zyklus_laeuft_weiter(entity, eid):
     sensoren = {**ENTLADEN, "entladestrom": 0, "export": 0}
-    aufrufe, zustand = _spiele(sensoren, {"entity": entity}, flags={"cycle_active": True})
+    aufrufe, zustand = _spiele(sensoren, {"entity": entity}, flags={"cycle_active": True},
+                               settings={"export_limit_mode": "hard_limits"})
     assert eid in [e for e, _ in aufrufe]
     assert aufrufe[-1][0] == "number.a_power"
     assert _warnung(zustand)[0][1]["entity"] == eid

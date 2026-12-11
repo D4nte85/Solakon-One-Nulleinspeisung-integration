@@ -228,6 +228,19 @@
       },
       "global_max_power": {
         "name": "Total max. output power"
+      },
+      "export_limit_value": {
+        "name": "Export limit value"
+      }
+    },
+    "select": {
+      "export_limit_mode": {
+        "name": "Export limit sync",
+        "state": {
+          "off": "Off",
+          "fixed": "Fixed value",
+          "hard_limits": "Hard limits"
+        }
       }
     }
   },

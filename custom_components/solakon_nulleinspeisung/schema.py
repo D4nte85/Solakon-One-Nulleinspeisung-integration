@@ -12,7 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
     Field, SETTINGS_SCHEMA, S_AC_ENABLED, S_AC_HYSTERESIS, S_AC_MIN_POWER, S_AC_POWER_LIMIT,
-    S_AC_SOC_TARGET, S_DISCHARGE_MAX, S_HARD_LIMIT_Z0, S_HARD_LIMIT_Z1, S_I_FACTOR, S_NIGHT_ENABLED,
+    S_AC_SOC_TARGET, S_DISCHARGE_MAX, S_EXPORT_LIMIT_MODE, S_EXPORT_LIMIT_VALUE, S_HARD_LIMIT_Z0, S_HARD_LIMIT_Z1, S_I_FACTOR, S_NIGHT_ENABLED,
     S_NIGHT_HYSTERESIS, S_PI_ENABLED, S_PV_FORECAST_ENABLED, S_PV_FORECAST_THRESHOLD, S_PV_RESERVE,
     S_P_FACTOR, S_REGULATION_ENABLED, S_REST_IN_DISCHARGE, S_SELF_ADJUST, S_SELF_ADJUST_TOL,
     S_STDDEV_TRIM_COUNT, S_STDDEV_WINDOW, S_SURPLUS_ENABLED, S_SURPLUS_FORECAST_ENABLED,
@@ -35,6 +35,8 @@ CYCLE_SETTINGS = (
     ("zone3_limit", S_ZONE3_LIMIT),
     ("hard_limit_z0", S_HARD_LIMIT_Z0),
     ("hard_limit_z1", S_HARD_LIMIT_Z1),
+    ("export_limit_mode", S_EXPORT_LIMIT_MODE),
+    ("export_limit_value", S_EXPORT_LIMIT_VALUE),
     ("tolerance", S_TOLERANCE),
     ("pi_enabled", S_PI_ENABLED),
     ("p_factor", S_P_FACTOR),
@@ -85,7 +87,7 @@ CYCLE_SETTINGS = (
 CycleSettings = namedtuple("CycleSettings", [*(field for field, _ in CYCLE_SETTINGS), "offsets"])
 
 # Typ eines Settings je `Field.kind`.
-CASTS = {"int": int, "float": float, "bool": bool, "str": str}
+CASTS = {"int": int, "float": float, "bool": bool, "str": str, "enum": str}
 
 # Schlüsselmuster mit dem Feld, das für jeden passenden Schlüssel gilt.
 Extra = tuple[re.Pattern, Field] | None

@@ -71,7 +71,7 @@ def test_number_entitaeten_setzen_settings():
         coord = hass.data[DOMAIN]["entry_a"]
         numbers = {e.translation_key: e for e in h.build_entities(hass, coord)
                    if isinstance(e, h.number_mod.SettingNumber)}
-        assert set(numbers) == {"target_soc", "target_grid_power", "hard_limit_z0", "hard_limit_z1"}
+        assert set(numbers) == {"target_soc", "target_grid_power", "hard_limit_z0", "hard_limit_z1", "export_limit_value"}
         assert (numbers["target_soc"].native_value, numbers["target_grid_power"].native_value) == (70, 800)
         assert (numbers["target_grid_power"].native_min_value,
                 numbers["target_grid_power"].native_max_value,
@@ -87,6 +87,27 @@ def test_number_entitaeten_setzen_settings():
     assert (coord.settings["hard_limit_z1"], coord.settings["hard_limit_z0"]) == (400, 1000)
     assert coord.settings_rev == 4
     assert coord.settings["target_charge_enabled"] is False
+
+
+def test_select_entitaet_setzt_den_modus_des_export_limit_abgleichs():
+    hass = h.FakeHass("de")
+    entry = h.FakeEntry("entry_a", h.entry_data("a"))
+    hass.config_entries.entries = [entry]
+
+    async def run():
+        await h.integration.async_setup(hass, {})
+        await h.integration.async_setup_entry(hass, entry)
+        coord = hass.data[DOMAIN]["entry_a"]
+        selects = [e for e in h.build_entities(hass, coord) if isinstance(e, h.select_mod.SettingSelect)]
+        assert [e.translation_key for e in selects] == ["export_limit_mode"]
+        assert selects[0].options == ["off", "fixed", "hard_limits"]
+        assert selects[0].current_option == "off"
+        await selects[0].async_select_option("fixed")
+        return coord, selects[0]
+
+    coord, select = asyncio.run(run())
+    assert coord.settings["export_limit_mode"] == "fixed"
+    assert select.current_option == "fixed"
 
 
 def _group_setup(entries: list[h.FakeEntry]) -> tuple[h.FakeHass, dict[str, list]]:

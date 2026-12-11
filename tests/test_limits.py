@@ -55,9 +55,19 @@ def test_ac_grenze_gedeckelt(ac, erwartet):
 
 
 @pytest.mark.parametrize("z0, z1, erwartet", [(800, 600, 800), (500, 900, 900), (1500, 600, 1500)])
-def test_export_aus_panel_werten(z0, z1, erwartet):
+def test_export_im_modus_hard_limits(z0, z1, erwartet):
     # Weder Zuteilung noch Gerätegrenze gehen ins Export-Limit ein
-    assert _limits(hard_limit_z0=z0, hard_limit_z1=z1, allocated=100.0).export == erwartet
+    lim = _limits(hard_limit_z0=z0, hard_limit_z1=z1, export_limit_mode="hard_limits", allocated=100.0)
+    assert lim.export == erwartet
+
+
+def test_export_im_modus_fester_wert():
+    lim = _limits(export_limit_mode="fixed", export_limit_value=1100, allocated=100.0)
+    assert lim.export == 1100
+
+
+def test_export_im_modus_aus():
+    assert _limits(export_limit_mode="off").export is None
 
 
 def test_zone1_ohne_pv_bezug():
