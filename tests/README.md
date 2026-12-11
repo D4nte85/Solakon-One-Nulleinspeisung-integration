@@ -56,14 +56,17 @@ python3 -m pytest -q -p no:cacheprovider tests
 npm install --prefix tests/panel        # nur für den Panel-Vergleich (jsdom)
 ```
 
-Die Geräteseite der Attrappe folgt der offiziellen Geräte-Integration (Stand 1.7.0).
+Die Geräteseite der Attrappe folgt der Geräte-Integration 2.0.0 im Stand des Forks
+`anpassungen` (ohne die Entladegrenze 800 W).
 `geraet.py` hält je genutzter Entity Schlüssel, Domain, Einheit, `device_class`,
 `min`/`max`/`step`, `mode` und Select-Optionen, belegt im Klon; es ist die einzige Quelle dafür und wird
 eingecheckt. Die Attribute stehen als Standard an den Zuständen, ein Szenario kann sie
-überschreiben. `number.set_value` außerhalb `min`/`max` und unbekannte Select-Optionen
-bleiben ohne Wirkung; ein blockierender `number.set_value` außerhalb `min`/`max` bekommt
-wie in HA ein `ServiceValidationError`. Der Zustand steht sofort, wie nach einem blockierenden
-Schreibbefehl. Geschrieben wird `int(value)`, auf `step`
+überschreiben; die Dienste prüfen gegen die Attribute am Zustand. Wie in HA bleiben
+`number.set_value` außerhalb `min`/`max` und eine Select-Option außerhalb `options` ohne
+Wirkung; ein blockierender Aufruf bekommt dann ein `ServiceValidationError`. Eine Entität
+`unavailable` oder ohne Zustand überspringt der Dienst ohne Fehler, auch blockierend. Der
+Zustand steht sofort, wie nach einem blockierenden Schreibbefehl; das gilt auch für den
+nicht blockierenden Schreibbefehl des Timers. Geschrieben wird `int(value)`, auf `step`
 wird nicht gerundet. Den Klon selbst lesen die Tests nicht (`conftest.py` schließt ihn von
 `pytest tests` aus); er dient beim Nachziehen einer
 neuen Version als Referenz:

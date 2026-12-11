@@ -177,13 +177,17 @@ class FakeServices:
         value = data.get("value", data.get("option"))
         self.hass.log("call", domain, service, eid, value)
         old = self.hass.states.get(eid)
-        attrs = old.attributes if old else {}
+        # Wie HA (`entity_service_call`): eine nicht verfügbare Entität überspringt der Dienst ohne Fehler
+        if old is None or old.state == "unavailable":
+            return
+        attrs = old.attributes
         geraet = self.hass.geraet.get(eid)
         blocking = kwargs.get("blocking", False)
         failed = self._write_fails(eid)
-        # HA weist Werte außerhalb des Bereichs ab; nur mit blocking erreicht der Fehler den Aufrufer
+        # HA weist Werte außerhalb von `min`/`max` am Zustand ab; nur mit blocking erreicht der Fehler den Aufrufer
         if domain == "number" and service == "set_value":
-            in_range = not geraet or geraet.min <= float(value) <= geraet.max
+            lo, hi = attrs.get("min"), attrs.get("max")
+            in_range = (lo is None or float(value) >= lo) and (hi is None or float(value) <= hi)
             if not in_range and blocking and not failed:
                 self._after_call(eid)
                 raise ServiceValidationError(f"{value} außerhalb des Bereichs von {eid}")
@@ -202,7 +206,13 @@ class FakeServices:
                     else:
                         self.hass.states.report_later(follower, new, attrs_f)
         elif domain == "select" and service == "select_option":
-            if not failed and (not geraet or value in geraet.optionen):
+            options = attrs.get("options")
+            valid = options is None or value in options
+            # HA weist unbekannte Optionen ab; nur mit blocking erreicht der Fehler den Aufrufer
+            if not valid and blocking and not failed:
+                self._after_call(eid)
+                raise ServiceValidationError(f"{value} ist keine Option von {eid}")
+            if valid and not failed:
                 self.hass.states.set(eid, value, attrs)
         self._after_call(eid)
         # Szenario-Schlüssel `schreibfehler`: Wert bleibt, mit blocking erreicht der Fehler den Aufrufer

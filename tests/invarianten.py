@@ -264,7 +264,8 @@ def c1(c: Ctx):
         modi = [a[4] for a in c.schreibt(c.e(C.CONF_MODE_SELECT))]
         if fremd:
             return f"beim Abschalten zusätzlich geschrieben: {fremd}"
-        if modi not in ([C.MODE_DISABLED], []) or c.modus() != C.MODE_DISABLED:
+        # Ohne Zustand des Modus-Selects überspringt HA den Schreibbefehl, der Endmodus bleibt None.
+        if modi not in ([C.MODE_DISABLED], []) or c.modus() not in (C.MODE_DISABLED, None):
             return f"beim Abschalten Modi {modi}, Endmodus {c.modus()!r}"
         return None
     if c.schreibt():

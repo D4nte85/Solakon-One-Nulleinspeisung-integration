@@ -1,10 +1,11 @@
 """Entities der offiziellen Geräte-Integration, die die Nulleinspeisung liest und schreibt.
 
 Einzige Quelle der Testumgebung für Einheiten und Attribute der Geräteseite. Werte aus
-`solakon-de/solakon-one-homeassistant` (Stand GERAET_VERSION), nachlesbar im Klon unter
-`tests/geraet-integration/custom_components/solakon_one/` (`sensor.py`, `number.py`, `select.py`).
-Zur Laufzeit wird der Klon nicht gelesen. Die Entladegrenze 800 W aus 1.8.0 (Upstream #302,
-`power_limit.py`) ist bewusst nicht nachgebildet, wie im Fork `anpassungen`, der sie zurücknimmt.
+`solakon-de/solakon-one-homeassistant` (Stand GERAET_VERSION) im Fork `anpassungen`, nachlesbar
+im Klon unter `tests/geraet-integration/custom_components/solakon_one/` (`sensor.py`, `number.py`,
+`select.py`, `remote_control.py`). Zur Laufzeit wird der Klon nicht gelesen. Die Entladegrenze
+800 W aus 1.8.0 (Upstream #302, `power_limit.py`) ist bewusst nicht nachgebildet, wie im Fork,
+der sie auf 1200 W anhebt.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from tests import harness as h
 
 C = h.const
 
-GERAET_VERSION = "1.7.0"
+GERAET_VERSION = "2.0.0"
 
 
 @dataclass(frozen=True)
@@ -58,13 +59,13 @@ ENTITIES: dict[str, Entity] = {
         einheit="s", device_class="duration"),
     C.CONF_ACTIVE_POWER: Entity(
         "remote_active_power", "number",
-        einheit="W", device_class="power", min=-100000, max=100000, step=100, mode="box"),
+        einheit="W", device_class="power", min=-1200, max=1200, step=10, mode="box"),
     C.CONF_DISCHARGE_CURRENT: Entity(
         "battery_max_discharge_current", "number",
         einheit="A", device_class="current", min=0, max=40, step=1, mode="box"),
     C.CONF_TIMEOUT_SET: Entity(
         "remote_timeout_set", "number",
-        einheit="s", device_class="duration", min=0, max=3600, step=10, mode="box"),
+        einheit="s", device_class="duration", min=0, max=65535, step=1, mode="box"),
     C.CONF_EXPORT_LIMIT: Entity(
         "grid_export_power_limit", "number",
         einheit="W", device_class="power", min=0, max=1200, step=10, mode="box"),
