@@ -35,6 +35,24 @@ BASE = zones.ZoneInputs(
 _TARIFF_KEYS = ("below_exp", "below_cheap")
 
 
+def _tarif_lage(enabled: bool, price: float) -> dict:
+    """Preislage über `Tariff.assess` mit den Schwellen aus BASE."""
+    cs = BASE.cs._replace(tariff_enabled=enabled)
+    lage = tariff.Tariff().assess(cs, price=price, unit="ct/kWh", price_warning=None,
+                                  cheap_entity=BASE.tariff.cheap, exp_entity=BASE.tariff.exp, now=0.0)
+    return {"below_exp": lage.below_exp, "below_cheap": lage.below_cheap}
+
+
+def _tarif_aus() -> dict:
+    """Abgeschalteter Tarif bei einem Preis unter der Günstig-Schwelle: keine Preislage."""
+    return _tarif_lage(False, BASE.tariff.cheap / 2)
+
+
+def _zwischen_den_schwellen() -> dict:
+    """Tarif an, Preis zwischen Günstig- und Teuer-Schwelle: Tarifsperre ja, Tarif-Laden nein."""
+    return _tarif_lage(True, (BASE.tariff.cheap + BASE.tariff.exp) / 2)
+
+
 def _decide(**kw):
     """`decide` auf BASE mit überschriebenen Feldern: Preislage, Settings-Schnappschuss, Rest.
 
@@ -70,7 +88,7 @@ def test_base_trifft_keinen_fall():
     (dict(ac_enabled=True, session="ac_charge", mode="3", at_rest=False, grid=10, actual=0), "H"),
     # Options-Austritt: abgeschaltete Option beendet die Session unabhängig vom Wert
     (dict(session="ac_charge", mode="3", at_rest=False), "H"),
-    (dict(session="tariff_charge", mode="3", at_rest=False), "HT"),
+    (dict(session="tariff_charge", mode="3", at_rest=False, **_tarif_aus()), "HT"),
     (dict(mode="3", at_rest=False), "I"),
     # Fall I: Session ohne Modus '3'
     (dict(session="ac_charge", ac_enabled=True, mode="1", at_rest=False), "I"),
@@ -548,7 +566,7 @@ def test_i_modus_3_ohne_session_ungesperrt_kehrt_in_modus_1_zurueck():
 
 END_CHARGE = [
     pytest.param(dict(ac_enabled=False, session="ac_charge"), "H", id="H"),
-    pytest.param(dict(tariff_enabled=False, session="tariff_charge"), "HT", id="HT"),
+    pytest.param(dict(**_zwischen_den_schwellen(), session="tariff_charge"), "HT", id="HT"),
     pytest.param(dict(grid_charge_enabled=False, session="grid_charge"), "HN", id="HN"),
 ]
 

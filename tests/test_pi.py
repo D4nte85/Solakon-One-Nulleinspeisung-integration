@@ -87,6 +87,14 @@ def test_limit_auf_geraetemaximum_gedeckelt():
     assert abs(c.integral) <= pi.DEVICE_MAX_POWER
 
 
+def test_integral_an_der_geraetegrenze_geklemmt():
+    """Mit I-Faktor > 0 und Limit über dem Gerätemaximum klemmt die Back-Calculation an DEVICE_MAX_POWER."""
+    c = _ctrl(0.0)
+    out = c.calculate(pi.PiStep(0, 0, 5000, 0.0, 0.01), 5000)
+    assert out == pytest.approx(pi.DEVICE_MAX_POWER * 0.01)  # Fehler auf das Gerätemaximum begrenzt
+    assert c.integral == pi.DEVICE_MAX_POWER
+
+
 def test_anteil_skaliert_fehler():
     out = _ctrl().calculate(pi.PiStep(400, 30, 800, 1.0, 0.0, 0.5), 130)
     assert out == 450.0

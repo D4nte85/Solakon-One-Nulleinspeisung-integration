@@ -240,15 +240,29 @@ def test_soc_switch_mehrere_zone0_gleichmaessig():
     assert g.soc_switch_shares({"a": a, "b": b, "c": c}, a, 50) == {"a": 0.5, "b": 0.5, "c": 0.0}
 
 
+def _gespeichert(hass) -> list:
+    """Zeichnet jede Übernahme in den Gruppenspeicher als Kopie auf (gespeichert wird, was übergeben wird)."""
+    store = h.group_store_mod.require_store(hass)
+    original, aufrufe = store.soc_switch_changed, []
+
+    def aufzeichnen(grid_sensor, state):
+        aufrufe.append((grid_sensor, dict(state)))
+        original(grid_sensor, state)
+
+    store.soc_switch_changed = aufzeichnen
+    return aufrufe
+
+
 def test_soc_switch_zone0_uebernimmt_und_verlassen_verankert_neu():
     a, b = M("a"), M("b", soc=90.0, surplus_active=True)
     hass, g = _group(a, b, dist=SWITCH, soc_switch=_switch_state(active_id="a", start_soc=80.0))
+    gespeichert = _gespeichert(hass)
     assert g.soc_switch_shares({"a": a, "b": b}, a, 50) == {"a": 0.0, "b": 1.0}
-    state = _stored_switch(hass)
-    assert state == {"active_id": "b", "start_soc": 90.0, "was_zone0": True}
+    assert gespeichert[-1] == ("sensor.grid", {"active_id": "b", "start_soc": 90.0, "was_zone0": True})
     b.surplus_active, b.soc = False, 88.0
     assert g.soc_switch_shares({"a": a, "b": b}, a, 50) == {"a": 0.0, "b": 1.0}
-    assert state == {"active_id": "b", "start_soc": 88.0, "was_zone0": False}
+    assert gespeichert[-1] == ("sensor.grid", {"active_id": "b", "start_soc": 88.0, "was_zone0": False})
+    assert _stored_switch(hass) == gespeichert[-1][1]
 
 
 def test_soc_switch_fremd_soc_fehlt():

@@ -118,9 +118,9 @@ def test_einheitenwarnung_nicht_bei_negativem_preis_oder_kleiner_schwelle():
     assert _assess(price=0.25, cheap_setting=small, exp_setting=small * 2, unit="€/kwh").unit_warning is None
 
 
-@pytest.mark.parametrize("unterbrechung", [dict(price=None), dict(enabled=False, price=None)])
-def test_unterbrechung_setzt_verdacht_zurueck(unterbrechung):
+def test_unterbrechung_setzt_verdacht_zurueck():
+    """Ohne Preis (auch bei abgeschaltetem Tarif liefert der Coordinator keinen) endet der Verdacht."""
     t = tariff.Tariff()
     _assess(t, price=0.25, unit="")
-    _assess(t, now=T0 + 5, **unterbrechung)
+    _assess(t, now=T0 + 5, price=None)
     assert t.unit_suspect_since == 0.0

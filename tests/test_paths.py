@@ -126,7 +126,9 @@ def test_netzmeldung_vor_modus_schreibbefehl_ohne_schritt():
     """Entladen und AC-Stellwert warten auf eine Netzmeldung nach dem Modus-Schreibbefehl, außer über der Obergrenze; Festwerte nicht."""
     assert _decide(grid=200.0, grid_fresh=False).kind == paths.IDLE
     assert _decide(grid=200.0, grid_fresh=False, pi_enabled=False).kind == paths.IDLE
-    assert _decide(session="ac_charge", grid=-50.0, current_power=300.0, grid_fresh=False).kind == paths.IDLE
+    # AC-Laden: Netz −200 liegt außerhalb des Totbands um `ac_offset`, frisch gäbe es einen Stellwert
+    assert _decide(session="ac_charge", grid=-200.0, current_power=300.0, grid_fresh=False).kind == paths.IDLE
+    assert _decide(session="ac_charge", grid=-200.0, current_power=300.0).kind == paths.SETPOINT
     assert _decide(grid=200.0, grid_fresh=False, current_power=900.0).kind == paths.PI_STEP
     assert _decide(session="tariff_charge", grid_fresh=False).kind == paths.FIXED
     assert _decide(surplus_active=True, grid_fresh=False).kind == paths.FIXED
