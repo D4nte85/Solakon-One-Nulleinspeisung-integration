@@ -2,7 +2,8 @@
 
 Home Assistant läuft hier nicht. `harness.py` stellt ein `FakeHass` mit Zustandsspeicher,
 virtueller Uhr und Aufrufprotokoll bereit, `ha_stubs.py` die HA-Module, die die Integration
-importiert. Vier Schichten nutzen das:
+importiert. `FakeHass.fire_trackers` löst angemeldete Trigger aus, `FakeEntry.update_listener`
+hält den Listener, den die Integration für geänderte Optionen anmeldet. Vier Schichten nutzen das:
 
 | Schicht | Zweck | Aufruf |
 |---|---|---|
@@ -44,6 +45,8 @@ angestoßene Zyklen am Ende ungelaufen (`h.run`, `conftest.py`).
 Der Szenariogenerator (`scenarios.py`) zieht aus einem Zufallsstrom je Szenarioart. Neue
 Settings kommen über `gen_settings_ext` aus einem zweiten Strom (`solakon-<art>-ext`) dazu; so
 bleibt die Hauptfolge stabil und ein neues Golden zeigt nur die Wirkung der neuen Felder.
+Eine Instanz mit Export-Limit-Entität bekommt immer den Export-Limit-Abgleich Hard-Limits (Bestand nach
+der Migration 2.4); die Modi Aus und Fester Wert mit Entität prüfen nur die Szenarien in `repro/`.
 
 ## Einrichtung
 

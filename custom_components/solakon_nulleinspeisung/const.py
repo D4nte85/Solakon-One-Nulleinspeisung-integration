@@ -97,7 +97,8 @@ OPERATING_STATES = [
 ]
 
 # Zustände des Sensors active_fall: Fall-Schlüssel des Regelzyklus kleingeschrieben,
-# weil HA in Übersetzungsschlüsseln nur [a-z0-9-_] erlaubt. Reihenfolge wie im Zyklus.
+# weil HA in Übersetzungsschlüsseln nur [a-z0-9-_] erlaubt. Reihenfolge der Falltabelle in der README,
+# nicht die Prüfreihenfolge von `zones.decide`.
 FALL_KEYS = [
     "0a", "0b",
     "a", "b", "c", "d", "e", "f",

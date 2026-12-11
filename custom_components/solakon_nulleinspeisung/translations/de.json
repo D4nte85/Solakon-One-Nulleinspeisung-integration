@@ -35,11 +35,11 @@
           "solar_power_sensor": "PV-Erzeugungsleistung — wird für Surplus, Nacht, PV-Deckel, Zone-2-Limit und Überschussleistung verwendet.",
           "soc_sensor": "Batterieladestand in Prozent — steuert den Zonenwechsel.",
           "remote_timeout_countdown_sensor": "Verbleibende Zeit bis der Fernsteuerungs-Modus automatisch zurückgesetzt wird.",
-          "active_power_number": "Zielleistung für den Wechselrichter — wird vom PI-Regler geschrieben.",
+          "active_power_number": "Zielleistung für den Wechselrichter — schreibt die Regelung (PI-Regler, Stellwertrechnung und Falls).",
           "max_discharge_current_number": "Maximaler Entladestrom in Ampere — je nach Regelzustand gesetzt.",
-          "remote_timeout_set_number": "Timer-Wert für den Modus-Reset (3598/3599 Toggle-Mechanismus).",
+          "remote_timeout_set_number": "Timer-Wert für den Modus-Reset (Wechsel zwischen Fernsteuerungs-Timeout T und T − 1).",
           "mode_select": "Betriebsmodus des Wechselrichters: Disabled / Discharge / AC Charge.",
-          "export_power_limit_number": "Solakon-Entität für das Hardware-Limit der Netzeinspeisung. Weicht sie ab, setzt jeder Regelzyklus sie auf max(Hard Limit Z0, Hard Limit Z1) — so bleibt die Grenze auch nach externen Änderungen korrekt. Optional, leeren entfernt die Zuweisung.",
+          "export_power_limit_number": "Solakon-Entität für das Hardware-Limit der Netzeinspeisung. Je nach Export-Limit-Abgleich (Zonen-Tab, Standard Aus) setzt jeder Regelzyklus sie bei Abweichung auf einen festen Wert oder auf max(Hard Limit Z0, Hard Limit Z1) zurück. Optional, leeren entfernt die Zuweisung.",
           "enable_disabled": "In der Solakon-ONE-Integration deaktiviert: {disabled}. Ohne Aktivierung liefern sie keinen Wert. Die Solakon-ONE-Integration wird danach neu geladen."
         }
       }
@@ -84,11 +84,11 @@
           "solar_power_sensor": "PV-Erzeugungsleistung — wird für Surplus, Nacht, PV-Deckel, Zone-2-Limit und Überschussleistung verwendet.",
           "soc_sensor": "Batterieladestand in Prozent — steuert den Zonenwechsel.",
           "remote_timeout_countdown_sensor": "Verbleibende Zeit bis der Fernsteuerungs-Modus automatisch zurückgesetzt wird.",
-          "active_power_number": "Zielleistung für den Wechselrichter — wird vom PI-Regler geschrieben.",
+          "active_power_number": "Zielleistung für den Wechselrichter — schreibt die Regelung (PI-Regler, Stellwertrechnung und Falls).",
           "max_discharge_current_number": "Maximaler Entladestrom in Ampere — je nach Regelzustand gesetzt.",
-          "remote_timeout_set_number": "Timer-Wert für den Modus-Reset (3598/3599 Toggle-Mechanismus).",
+          "remote_timeout_set_number": "Timer-Wert für den Modus-Reset (Wechsel zwischen Fernsteuerungs-Timeout T und T − 1).",
           "mode_select": "Betriebsmodus des Wechselrichters: Disabled / Discharge / AC Charge.",
-          "export_power_limit_number": "Solakon-Entität für das Hardware-Limit der Netzeinspeisung. Weicht sie ab, setzt jeder Regelzyklus sie auf max(Hard Limit Z0, Hard Limit Z1) — so bleibt die Grenze auch nach externen Änderungen korrekt. Optional, leeren entfernt die Zuweisung.",
+          "export_power_limit_number": "Solakon-Entität für das Hardware-Limit der Netzeinspeisung. Je nach Export-Limit-Abgleich (Zonen-Tab, Standard Aus) setzt jeder Regelzyklus sie bei Abweichung auf einen festen Wert oder auf max(Hard Limit Z0, Hard Limit Z1) zurück. Optional, leeren entfernt die Zuweisung.",
           "enable_disabled": "In der Solakon-ONE-Integration deaktiviert: {disabled}. Ohne Aktivierung liefern sie keinen Wert. Die Solakon-ONE-Integration wird danach neu geladen."
         }
       }

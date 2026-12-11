@@ -21,7 +21,7 @@
   "tab_docs": {
     "pi": {
       "summary": "Control — Core of the control loop",
-      "text": "Controls the output power so that the grid connection sits at the offset (grid power: positive = import, negative = export). In zones 1 and 2 either the PI controller computes it, where P reacts to the current deviation and I compensates a persistent one, or the setpoint calculation, which forms the new setpoint in one step from the actual power. Deviations within the dead band trigger no action. After each action the regulation waits for the wait time, with adaptive wait time only until the actual power reaches the setpoint.\n\nThe integral is limited against windup, mostly reset on zone changes and slowly reduced within the dead band. Several instances share the deviation according to the distribution mode (\"Distribution\" tab).\n\nIf the inverter does not follow the setpoint at the limit, the regulation rewrites it and, if necessary, brings the device back via rest mode (stall detection). It keeps the device's remote control active by renewing the remote control timeout regularly. The periodic trigger additionally starts the regulation at a fixed interval.\n\nStarting point: the defaults P = 1.3, I = 0.05. If the output power oscillates, lower P; if it follows too slowly, raise P; if a deviation persists, raise I."
+      "text": "Controls the output power so that the grid connection sits at the offset (grid power: positive = import, negative = export). In zones 1 and 2 either the PI controller computes it, where P reacts to the current deviation and I compensates a persistent one, or the setpoint calculation, which forms the new setpoint in one step from the actual power. Deviations within the dead band trigger no action. After each action the regulation waits for the wait time, with adaptive wait time only until the actual power reaches the setpoint.\n\nThe integral is limited against windup, mostly reset on zone changes and slowly reduced while discharge control does not write (dead band, saturation, lower bound). Several instances share the deviation according to the distribution mode (\"Distribution\" tab).\n\nIf the inverter does not follow the setpoint at the limit, the regulation rewrites it and, if necessary, brings the device back via rest mode (stall detection). It keeps the device's remote control active by renewing the remote control timeout regularly. The periodic trigger additionally starts the regulation at a fixed interval.\n\nStarting point: the defaults P = 1.3, I = 0.05. If the output power oscillates, lower P; if it follows too slowly, raise P; if a deviation persists, raise I."
     },
     "zones": {
       "summary": "SOC Zone Logic — behaviour based on battery state of charge",
@@ -132,7 +132,7 @@
     },
     "hard_limit_z1": {
       "l": "Hard Limit Zone 1 / 2 — Discharge (W)",
-      "d": "Output power ceiling in Zone 1 (discharge) and Zone 2 (PV tracking). In Zone 2 the combined limit min(hard limit Z1, max(0, PV − reserve)) applies. If PV drops suddenly, discharge control keeps running and corrects output downward. Can also be set via the entity “Zone 1/2 limit”, e.g. to limit the discharge power at night by automation."
+      "d": "Output power ceiling in Zone 1 (discharge) and Zone 2 (PV tracking). In Zone 2 the combined limit min(hard limit Z1, max(0, PV − reserve)) applies. If PV drops suddenly, discharge control keeps running and corrects output downward. With export limit sync “Hard limits”, max(Z0, Z1) is used as the export limit. Can also be set via the entity “Zone 1/2 limit”, e.g. to limit the discharge power at night by automation."
     },
     "discharge_max": {
       "l": "Max. Discharge Current Zone 1 (A)",
@@ -140,12 +140,12 @@
     },
     "export_limit_mode": {
       "l": "Export limit sync",
-      "d": "What the integration writes to the device's export limit (grid output power limit) in every regulation cycle. Off: nothing, the value from the app stays. Fixed value: the value below. Hard limits: max(hard limit Z0, hard limit Z1). If the export limit deviates, e.g. after a change in the app, the integration writes it back. Default off; instances with an assigned export-limit entity were set to hard limits on update, their previous behaviour. Can also be set via the entity “Export limit sync”.",
+      "d": "What the integration writes to the device's export limit (grid output power limit) in every regulation cycle. Off: nothing, the value from the app stays. Fixed value: the value below. Hard limits: max(hard limit Z0, hard limit Z1). If the export limit deviates, e.g. after a change in the app, the integration writes it back. The official device integration accepts at most 800 W; with hard limits and Z0 or Z1 above 800 W a write error shows up there in every regulation cycle. Default off; instances with an assigned export-limit entity were set to hard limits on update, their previous behaviour. Can also be set via the entity “Export limit sync”.",
       "c": { "off": "Off", "fixed": "Fixed value", "hard_limits": "Hard limits" }
     },
     "export_limit_value": {
       "l": "Export limit fixed value (W)",
-      "d": "Export limit in the mode fixed value. Default 800 W. The official device integration accepts at most 800 W; a higher value shows up there as a write error in every regulation cycle. Can also be set via the entity “Export limit value”."
+      "d": "Export limit in the mode fixed value. Default 800 W. The official device integration accepts at most 800 W; a higher value shows up there as a write error in every regulation cycle. Can also be set via the entity “Export limit fixed value”."
     },
     "offset_1": {
       "l": "Offset Zone 1 (W)",
@@ -475,7 +475,7 @@
     "pi_desc":    "Manually resets the I-part of the PI controller to 0. Useful after a manual intervention.",
     "reset_btn":  "🔄 Reset Integral",
     "zone_hdr":   "🔁 Set Zone Manually",
-    "zone_desc":  "Manually switches the cycle, resets the integral and toggles the timer.",
+    "zone_desc":  "Manually switches the cycle and resets the integral, without a mode change or timer toggle.",
     "zone_current":"Current: ",
     "zone1_btn":  "⚡ Activate Zone 1",
     "zone2_btn":  "🔋 Activate Zone 2",

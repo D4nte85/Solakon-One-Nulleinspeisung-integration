@@ -21,7 +21,7 @@
   "tab_docs": {
     "pi": {
       "summary": "Regelung — Kern des Regelkreises",
-      "text": "Regelt die Ausgangsleistung so, dass am Netzanschluss der Offset steht (Netzleistung: positiv = Bezug, negativ = Einspeisung). In Zone 1 und 2 rechnet wahlweise der PI-Regler, bei dem P auf die aktuelle Abweichung reagiert und I eine bleibende ausgleicht, oder die Stellwertrechnung, die den neuen Sollwert in einem Schritt aus der Ist-Leistung bildet. Abweichungen im Totband lösen keinen Eingriff aus. Nach jedem Eingriff wartet die Regelung die Wartezeit ab, mit adaptiver Wartezeit nur, bis die Ist-Leistung den Sollwert erreicht.\n\nDas Integral ist gegen Überlauf begrenzt, wird bei Zonenwechseln meist zurückgesetzt und im Totband langsam abgebaut. Mehrere Instanzen teilen die Abweichung nach dem Verteilungs-Modus (Tab „Verteilung“).\n\nFolgt der Wechselrichter am Limit dem Sollwert nicht, schreibt die Regelung ihn neu und holt das Gerät notfalls über den Ruhemodus zurück (Stillstandserkennung). Die Fernsteuerung des Geräts hält sie aktiv, indem sie den Fernsteuerungs-Timeout regelmäßig erneuert. Der periodische Trigger startet die Regelung zusätzlich im festen Intervall.\n\nEinstieg: die Standardwerte P = 1.3, I = 0.05. Pendelt die Ausgangsleistung, P senken; folgt sie zu träge, P erhöhen; bleibt eine Abweichung stehen, I erhöhen."
+      "text": "Regelt die Ausgangsleistung so, dass am Netzanschluss der Offset steht (Netzleistung: positiv = Bezug, negativ = Einspeisung). In Zone 1 und 2 rechnet wahlweise der PI-Regler, bei dem P auf die aktuelle Abweichung reagiert und I eine bleibende ausgleicht, oder die Stellwertrechnung, die den neuen Sollwert in einem Schritt aus der Ist-Leistung bildet. Abweichungen im Totband lösen keinen Eingriff aus. Nach jedem Eingriff wartet die Regelung die Wartezeit ab, mit adaptiver Wartezeit nur, bis die Ist-Leistung den Sollwert erreicht.\n\nDas Integral ist gegen Überlauf begrenzt, wird bei Zonenwechseln meist zurückgesetzt und langsam abgebaut, solange die Entladeregelung nicht schreibt (Totband, Sättigung, Untergrenze). Mehrere Instanzen teilen die Abweichung nach dem Verteilungs-Modus (Tab „Verteilung“).\n\nFolgt der Wechselrichter am Limit dem Sollwert nicht, schreibt die Regelung ihn neu und holt das Gerät notfalls über den Ruhemodus zurück (Stillstandserkennung). Die Fernsteuerung des Geräts hält sie aktiv, indem sie den Fernsteuerungs-Timeout regelmäßig erneuert. Der periodische Trigger startet die Regelung zusätzlich im festen Intervall.\n\nEinstieg: die Standardwerte P = 1.3, I = 0.05. Pendelt die Ausgangsleistung, P senken; folgt sie zu träge, P erhöhen; bleibt eine Abweichung stehen, I erhöhen."
     },
     "zones": {
       "summary": "SOC-Zonenlogik — Verhalten abhängig vom Batterieladestand",
@@ -132,7 +132,7 @@
     },
     "hard_limit_z1": {
       "l": "Hard Limit Zone 1 / 2 — Entladung (W)",
-      "d": "Ausgangsleistungs-Obergrenze in Zone 1 (Entladung) und Zone 2 (PV-Tracking). In Zone 2 gilt zusätzlich das PV-basierte Limit min(Hard-Limit-Z1, max(0, PV − Reserve)). Sinkt die PV plötzlich, läuft die Entladeregelung weiter und korrigiert die Ausgangsleistung nach unten. Auch als Entität „Zone-1/2-Limit“ setzbar, etwa um die Entladeleistung per Automation nachts zu begrenzen."
+      "d": "Ausgangsleistungs-Obergrenze in Zone 1 (Entladung) und Zone 2 (PV-Tracking). In Zone 2 gilt zusätzlich das PV-basierte Limit min(Hard-Limit-Z1, max(0, PV − Reserve)). Sinkt die PV plötzlich, läuft die Entladeregelung weiter und korrigiert die Ausgangsleistung nach unten. Im Export-Limit-Abgleich „Hard-Limits“ gilt max(Z0, Z1) als Export-Limit. Auch als Entität „Zone-1/2-Limit“ setzbar, etwa um die Entladeleistung per Automation nachts zu begrenzen."
     },
     "discharge_max": {
       "l": "Max. Entladestrom Zone 1 (A)",
@@ -140,7 +140,7 @@
     },
     "export_limit_mode": {
       "l": "Export-Limit-Abgleich",
-      "d": "Was die Integration in jedem Regelzyklus in das Export-Limit des Geräts (Netz-Ausgangsleistungsgrenze) schreibt. Aus: nichts, der Wert aus der App bleibt. Fester Wert: der Wert darunter. Hard-Limits: max(Hard-Limit-Z0, Hard-Limit-Z1). Weicht das Export-Limit ab, etwa nach einer Änderung in der App, schreibt die Integration es zurück. Standard Aus; Instanzen mit zugeordneter Export-Limit-Entität kamen beim Update auf Hard-Limits, ihr bisheriges Verhalten. Auch als Entität „Export-Limit-Abgleich“ setzbar.",
+      "d": "Was die Integration in jedem Regelzyklus in das Export-Limit des Geräts (Netz-Ausgangsleistungsgrenze) schreibt. Aus: nichts, der Wert aus der App bleibt. Fester Wert: der Wert darunter. Hard-Limits: max(Hard-Limit-Z0, Hard-Limit-Z1). Weicht das Export-Limit ab, etwa nach einer Änderung in der App, schreibt die Integration es zurück. Die offizielle Geräteintegration nimmt höchstens 800 W an; bei Hard-Limits mit Z0 oder Z1 über 800 W erscheint dort in jedem Regelzyklus ein Schreibfehler. Standard Aus; Instanzen mit zugeordneter Export-Limit-Entität kamen beim Update auf Hard-Limits, ihr bisheriges Verhalten. Auch als Entität „Export-Limit-Abgleich“ setzbar.",
       "c": { "off": "Aus", "fixed": "Fester Wert", "hard_limits": "Hard-Limits" }
     },
     "export_limit_value": {
@@ -475,7 +475,7 @@
     "pi_desc":    "Setzt den I-Anteil des PI-Reglers manuell auf 0 zurück. Nützlich nach einem manuellen Eingriff.",
     "reset_btn":  "🔄 Integral zurücksetzen",
     "zone_hdr":   "🔁 Zone manuell setzen",
-    "zone_desc":  "Schaltet den Zyklus manuell um, setzt das Integral zurück und toggelt den Timer.",
+    "zone_desc":  "Schaltet den Zyklus manuell um und setzt das Integral zurück, ohne Moduswechsel und ohne Timer-Toggle.",
     "zone_current":"Aktuell: ",
     "zone1_btn":  "⚡ Zone 1 aktivieren",
     "zone2_btn":  "🔋 Zone 2 aktivieren",

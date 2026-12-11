@@ -35,11 +35,11 @@
           "solar_power_sensor": "PV generation power — used for surplus, night, PV cap, Zone 2 output limit and surplus power.",
           "soc_sensor": "Battery state of charge in percent — controls zone transitions.",
           "remote_timeout_countdown_sensor": "Remaining time until the remote control mode resets automatically.",
-          "active_power_number": "Target output power for the inverter — written by the PI controller.",
+          "active_power_number": "Target output power for the inverter — written by the regulation (PI controller, setpoint calculation and cases).",
           "max_discharge_current_number": "Maximum discharge current in amperes — set according to the control state.",
-          "remote_timeout_set_number": "Timer value for mode reset (3598/3599 toggle mechanism).",
+          "remote_timeout_set_number": "Timer value for mode reset (toggle between the remote control timeout T and T − 1).",
           "mode_select": "Inverter operating mode: Disabled / Discharge / AC Charge.",
-          "export_power_limit_number": "Solakon entity for the hardware grid export limit. If it deviates, each regulation cycle sets it to max(Hard Limit Z0, Hard Limit Z1) — keeping the cap correct even after external changes. Optional; clearing the field removes the assignment.",
+          "export_power_limit_number": "Solakon entity for the hardware grid export limit. Depending on the export limit sync mode (Zones tab, default Off), each regulation cycle sets it back to a fixed value or to max(Hard Limit Z0, Hard Limit Z1) if it deviates. Optional; clearing the field removes the assignment.",
           "enable_disabled": "Disabled in the Solakon ONE integration: {disabled}. Without enabling they provide no value. The Solakon ONE integration is reloaded afterwards."
         }
       }
@@ -84,11 +84,11 @@
           "solar_power_sensor": "PV generation power — used for surplus, night, PV cap, Zone 2 output limit and surplus power.",
           "soc_sensor": "Battery state of charge in percent — controls zone transitions.",
           "remote_timeout_countdown_sensor": "Remaining time until the remote control mode resets automatically.",
-          "active_power_number": "Target output power for the inverter — written by the PI controller.",
+          "active_power_number": "Target output power for the inverter — written by the regulation (PI controller, setpoint calculation and cases).",
           "max_discharge_current_number": "Maximum discharge current in amperes — set according to the control state.",
-          "remote_timeout_set_number": "Timer value for mode reset (3598/3599 toggle mechanism).",
+          "remote_timeout_set_number": "Timer value for mode reset (toggle between the remote control timeout T and T − 1).",
           "mode_select": "Inverter operating mode: Disabled / Discharge / AC Charge.",
-          "export_power_limit_number": "Solakon entity for the hardware grid export limit. If it deviates, each regulation cycle sets it to max(Hard Limit Z0, Hard Limit Z1) — keeping the cap correct even after external changes. Optional; clearing the field removes the assignment.",
+          "export_power_limit_number": "Solakon entity for the hardware grid export limit. Depending on the export limit sync mode (Zones tab, default Off), each regulation cycle sets it back to a fixed value or to max(Hard Limit Z0, Hard Limit Z1) if it deviates. Optional; clearing the field removes the assignment.",
           "enable_disabled": "Disabled in the Solakon ONE integration: {disabled}. Without enabling they provide no value. The Solakon ONE integration is reloaded afterwards."
         }
       }
@@ -230,7 +230,7 @@
         "name": "Total max. output power"
       },
       "export_limit_value": {
-        "name": "Export limit value"
+        "name": "Export limit fixed value"
       }
     },
     "select": {

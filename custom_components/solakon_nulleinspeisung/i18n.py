@@ -108,8 +108,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "en": "Zone 0: surplus ended",
     },
     "act_fall_a_forced": {
-        "de": "Fall A: Zone 1 Start forciert (SOC {soc:.0f}%, Vorhersage morgen gut)",
-        "en": "Case A: Zone 1 start forced (SOC {soc:.0f}%, good forecast for tomorrow)",
+        "de": "Fall A: Zone 1 Start forciert (SOC {soc:.0f}%, PV-Vorhersage gut)",
+        "en": "Case A: Zone 1 start forced (SOC {soc:.0f}%, good PV forecast)",
     },
     "act_fall_a": {
         "de": "Fall A: Zone 1 Start (SOC {soc:.0f}%)",
@@ -160,8 +160,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "en": "Case HT: tariff charging ended",
     },
     "act_fall_tm": {
-        "de": "Tarifsperre (Preis {price:.4g})",
-        "en": "Tariff Lock (price {price:.4g})",
+        "de": "Fall TM: Tarifsperre (Preis {price:.4g})",
+        "en": "Case TM: tariff lock (price {price:.4g})",
     },
     "act_fall_ze": {
         "de": "Fall ZE: Ziel-SOC erreicht (SOC {soc:.0f}%) — Entladepause",

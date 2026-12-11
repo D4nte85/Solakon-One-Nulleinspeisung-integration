@@ -17,6 +17,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **Texte nach dem Code:** Einrichtungsformular: Timer-Wechsel zwischen T und T − 1 statt „3598/3599“, Export-Limit-Entität mit Verweis auf den Modus des Abgleichs, Ausgangsleistung „schreibt die Regelung“ statt nur der PI-Regler. Panel: „Zone 1/2 aktivieren“ ohne Timer-Toggle, Integral-Abbau bei jedem Halten und jeder Sättigung, Hinweis auf den Abgleich bei Z0 und Z1 gleich, 800-W-Grenze der offiziellen Geräteintegration auch im Modus Hard-Limits. Aktionstexte „Fall TM: Tarifsperre“ und Fall A „PV-Vorhersage gut“ (morgens gilt die Vorhersage für heute). EN-Entität „Export limit fixed value“ wie im Panel; eine bestehende Entity-ID ändert sich nicht. README: „Regelzyklus“ statt „Zyklus“ an den übrigen Stellen, Wirkung einer geänderten Fernsteuerungs-Dauer, Entität „Export-Limit fester Wert“ immer setzbar, Punkt 17 genauer (`strings.json`, `translations/`, `panel.de.json`, `panel.en.json`, `i18n.py`, `const.py`, `README.md`).
 - **Pfadwahl ohne Modus:** Das unbenutzte Feld `mode` der Eingänge der Pfadwahl entfällt (`paths.py`, `coordinator.py`).
 - **Schreibmodul je Stelle:** Ausgangsleistung, Timer, Modus, Entladestrom und Export-Limit haben je eine eigene Methode mit fester Fehlerregel; die Aufrufer übergeben keine Entity-IDs und Schalter mehr (`device_writes.py`, `coordinator.py`).
 
@@ -38,13 +39,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
-- **Panel-Texte gekürzt:** Die Feldtexte nennen nur noch Wirkung, Standardwert und Grenzen; Fallbedingungen und Formeln stehen in der README. Die Hilfetexte oben in den Tabs Regelung, Überschuss, AC Laden, Zielladen, Dynamischer Offset und Tarif fassen die Aufgabe des Tabs zusammen, statt jedes Feld zu beschreiben. Die README beschreibt Anti-Windup und Integral-Decay jetzt im Abschnitt zur Entladeregelung (`panel.de.json`, `panel.en.json`, `README.md`).
+- **Panel-Texte gekürzt:** Die Feldtexte nennen nur noch Wirkung, Standardwert und Grenzen; Fallbedingungen und Formeln stehen in der README. Die Hilfetexte oben in den Tabs Regelung, Überschuss, AC Laden, Zielladen, Dynamischer Offset und Tarif fassen die Aufgabe des Tabs zusammen, statt jedes Feld zu beschreiben. Die README beschreibt Anti-Windup und Integral-Decay jetzt im Abschnitt zur Entladeregelung. Panel und README sagen „Regelzyklus“ statt „Zyklus“, wo der Regelzyklus gemeint ist (`panel.de.json`, `panel.en.json`, `README.md`).
 
 ## [3.9.6] – 2026-11-21
 
 ### Hinzugefügt
 
-- **Fernsteuerungs-Timeout einstellbar:** Bisher schrieb der Timer-Toggle fest 3598 ↔ 3599 s. Neues Setting „Fernsteuerungs-Timeout“ (300–3599 s, Standard 3599) im Panel-Tab Regelung, Karte „Fernsteuerung“. Der Timer-Toggle wechselt zwischen T und T − 1, der Timeout-Reset bleibt bei Countdown < 120 s. Steht im Gerät weder T noch T − 1, schreibt der nächste Regelzyklus T, auch ohne Countdown-Zahl (`const.py`, `timeout.py`, `coordinator.py`, Panel).
+- **Fernsteuerungs-Timeout einstellbar:** Bisher schrieb der Timer-Toggle fest 3598 ↔ 3599 s. Neues Setting „Fernsteuerungs-Timeout“ (300–3599 s, Standard 3599) im Panel-Tab Regelung, Karte „Fernsteuerung“. Der Timer-Toggle wechselt zwischen T und T − 1, der Timeout-Reset bleibt bei Countdown < 120 s. Steht im Gerät weder T noch T − 1, schreibt der nächste Regelzyklus in Modus '1' oder '3' T, sonst der nächste Moduswechsel, auch ohne Countdown-Zahl (`const.py`, `timeout.py`, `coordinator.py`, Panel).
 
 ### Geändert
 
