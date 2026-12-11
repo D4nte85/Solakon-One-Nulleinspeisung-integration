@@ -5,6 +5,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+### Behoben
+
+- **Gescheiterter Moduswechsel gilt nicht als Moduswechsel:** Scheiterte der Modus-Schreibbefehl, merkte sich die Instanz trotzdem den Zeitpunkt des Wechsels. Schwesterinstanzen zählten sie dann in ihrer PI-Basis bis zur nächsten Netzmeldung mit 0 W, und die eigene Entladeregelung wartete auf eine frischere Netzmeldung. Der Zeitpunkt gilt jetzt erst nach einem gelungenen Moduswechsel (`device_writes.py`).
+
+### Geändert
+
+- **Schreibmodul je Stelle:** Ausgangsleistung, Timer, Modus, Entladestrom und Export-Limit haben je eine eigene Methode mit fester Fehlerregel; die Aufrufer übergeben keine Entity-IDs und Schalter mehr (`device_writes.py`, `coordinator.py`).
+
 ## [3.9.9] – 2026-12-11
 
 ### Hinzugefügt

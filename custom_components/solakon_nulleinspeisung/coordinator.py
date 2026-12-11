@@ -153,12 +153,9 @@ class SolakonCoordinator:
         self.discharge_locked: bool = False
         # Zyklus an einem Guard abgebrochen (Kernsensor fehlt, SOC-Limits ungültig)
         self._cycle_blocked: bool = False
-        self.writes = DeviceWrites(
-            hass, lambda: self.entry.data, lambda: self.regulating, self._flt, self._str, self._entity_ok,
-            self._warn_hardware,
-        )
+        self.writes = DeviceWrites(hass, lambda: self.entry.data, lambda: self.regulating, self._warn_hardware)
         self.out = Output(
-            lambda value: self.writes.number(self.entry.data[CONF_ACTIVE_POWER], value, ends_cycle=True),
+            self.writes.power,
             self._read_actual, self.output_setpoint, self._warn_hardware,
         )
 
@@ -185,7 +182,7 @@ class SolakonCoordinator:
 
         # Interne Mechanik
         self.timeout = Timeout(
-            lambda value: self.writes.number(self.entry.data[CONF_TIMEOUT_SET], value, blocking=False),
+            self.writes.timer,
             lambda: self._flt(self.entry.data[CONF_TIMEOUT_SET], self._setting(S_REMOTE_TIMEOUT, int)),
             lambda: self._entity_ok(self.entry.data[CONF_TIMEOUT_COUNTDOWN]),
             lambda: self._setting(S_REMOTE_TIMEOUT, int),
@@ -310,7 +307,7 @@ class SolakonCoordinator:
 
     def setpoint_at(self, ts: float) -> float:
         """Gesetzte Ausgangsleistung zum Zeitpunkt der Netzmeldung `ts` laut `Output.setpoint_at`; 0 W, wenn der Moduswechsel nicht vor `ts` lag."""
-        if ts <= self.writes.mode_grid_ts:
+        if not self.writes.reported_after_mode(ts):
             return 0.0
         return self.out.setpoint_at(ts)
 
@@ -912,7 +909,7 @@ class SolakonCoordinator:
         d = decide_path(PathInputs(
             cs=cs, limits=limits, mode=mode, cycle_active=self.cycle_active,
             surplus_active=self.surplus_active, session=self.charge_session, cap_reason=cap_reason,
-            grid=grid, grid_fresh=grid_ts > self.writes.mode_grid_ts, solar=solar, current_power=current_power,
+            grid=grid, grid_fresh=self.writes.reported_after_mode(grid_ts), solar=solar, current_power=current_power,
             ac_offset=ac_offset, target_offset=target_offset, ac_share=pos.ac_share, share=pos.share,
             ac_charge=-actual, ac_pool_charge=-self.group.ac_actual(self, actual),
             discharge=actual, discharge_pool=self.group.discharge_actual(self, actual),
