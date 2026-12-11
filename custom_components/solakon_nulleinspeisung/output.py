@@ -137,9 +137,10 @@ class Output:
         Der Schreibbefehl kehrt zurück, wenn die Geräteintegration geschrieben und neu abgefragt hat;
         die Ist-Leistung folgt erst mit der Reaktion des Geräts.
 
-        Nullung (`value == 0`) gilt als sicherheitskritisch: Ein Schreibfehler zählt als Beleg
-        und wird bis zu `ZERO_RETRIES`-mal nachgeschrieben, danach geht `WriteFailed` an den
-        Aufrufer; zusätzlich verifiziert `_confirm_zero()` die Ist-Leistung.
+        Nullung (`value == 0`) gilt als sicherheitskritisch: Jedes Schreiben von 0 W, auch das
+        Nachschreiben von `_confirm_zero()`, läuft über `write_zero` und wird nach einem Schreibfehler
+        bis zu `ZERO_RETRIES`-mal wiederholt, danach geht `WriteFailed` an den Aufrufer;
+        `_confirm_zero()` verifiziert danach die Ist-Leistung.
         """
         value = _clamp(value, 0, DEVICE_MAX_POWER)
         if value == 0:
@@ -226,7 +227,7 @@ class Output:
                     "Solakon: Output-Nullung nicht bestätigt (Ist: %.0f W) — erneuter Schreibversuch %d/%d",
                     value, attempt + 1, max_retries,
                 )
-            await self.set(0)
+            await self.write_zero()
             await self._wait_for_target(0, ac_charge_mode=ac_charge_mode)
 
     async def _zero_evidence(self) -> tuple[str, float] | None:

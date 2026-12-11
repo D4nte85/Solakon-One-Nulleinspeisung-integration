@@ -220,3 +220,22 @@ def test_sollwert_zum_zeitpunkt_vor_spaeterem_schreibbefehl():
     assert out.setpoint_at(vorher) == 100.0
     assert out.setpoint_at(zwischen) == 300.0
     assert out.setpoint_at(out.last_ts) == 500.0
+
+
+def test_nullung_nachschreiben_mit_schreibfehler_wird_wiederholt():
+    """F3 aus Review 16: Das Nachschreiben der Nullbestätigung läuft über die Nullung mit Nachschreibversuchen."""
+    messages_mod = importlib.import_module(h.PKG + ".messages")
+    written: list[float] = []
+    warnings: list = []
+    ist = Ist(300.0, True, h.CLOCK.now - 1000, h.CLOCK.now - 1000)
+
+    async def write(value):
+        written.append(value)
+        if len(written) == 2:
+            raise messages_mod.WriteFailed("number.a_power")
+
+    out = output_mod.Output(write, ist, lambda: 300.0, lambda key, params: warnings.append(key))
+    out.begin_cycle(0, False, 2)
+    asyncio.run(out.set_and_wait(0))
+    assert written == [0, 0, 0, 0]
+    assert warnings == ["warn_output_zero_unconfirmed"]

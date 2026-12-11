@@ -96,9 +96,9 @@ class Transition:
     """Zustandsübergang eines Falls für `_transition`: Integral, Flags, Output, Ziel.
 
     `flags` None lässt die Zustandsflags unverändert, `output` None die Ausgangsleistung;
-    `wait=False` schreibt sie ohne Konvergenzwarten. `mode` ist das Ziel, None schreibt
-    keinen Modus; mit `rest` ist es der Ruhemodus und setzt `resting`. Der Timer schaltet
-    genau mit einem geschriebenen Modus, mit `timer_first` vor dem Output.
+    `wait=False` schreibt sie ohne Konvergenzwarten, 0 W mit Nachschreibversuchen.
+    `mode` ist das Ziel, None schreibt keinen Modus; mit `rest` ist es der Ruhemodus und setzt
+    `resting`. Der Timer schaltet genau mit einem geschriebenen Modus, mit `timer_first` vor dem Output.
     """
 
     reset_integral: bool = False

@@ -502,6 +502,8 @@ class SolakonCoordinator:
         if t.output is not None:
             if t.wait:
                 await self.out.set_and_wait(t.output, ac_charge_mode=t.ac_charge_mode)
+            elif t.output == 0:
+                await self.out.write_zero()
             else:
                 await self.out.set(t.output)
         if t.mode is not None and not t.timer_first:
@@ -642,7 +644,8 @@ class SolakonCoordinator:
     async def _switch_off_sequence(self) -> None:
         """Abschaltpfad bei noch aktiver Regelung: neue Fehlerkette, Output 0, Entladestrom auf Gerätemaximum, Modus '0'.
 
-        Jeder Schritt wird auch nach einem Schreibfehler eines früheren versucht.
+        Output 0 mit Nachschreibversuchen, ohne Warten und ohne Nullbestätigung. Jeder Schritt wird
+        auch nach einem Schreibfehler eines früheren versucht.
         """
         self._messages = CycleMessages()
         _LOGGER.info("Solakon: Regelung wird deaktiviert — setze Output 0, Modus Disabled")

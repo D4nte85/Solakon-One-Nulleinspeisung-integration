@@ -99,6 +99,26 @@ def test_abschaltsequenz_laeuft_nach_schreibfehler_weiter():
     assert _warnung(zustand)
 
 
+def test_abschaltsequenz_nullung_wird_nachgeschrieben():
+    """F2 aus Review 16: Scheitert das 0 W der Abschaltsequenz, folgt sofort ein Nachschreibversuch."""
+    aufrufe, _ = _spiele({**ENTLADEN, "entladestrom": 0}, {"entity": "a.leistung", "anzahl": 1},
+                         flags={"cycle_active": True}, settings={"regulation_enabled": False})
+    assert aufrufe[:2] == [("number.a_power", 0), ("number.a_power", 0)]
+    assert aufrufe[-1] == ("select.a_mode", "0")
+
+
+@pytest.mark.parametrize("fehler, folgt", [
+    ("a.modus", ("number.a_discharge", 40.0)),
+    ("a.entladestrom", ("select.a_mode", "0")),
+])
+def test_abschaltsequenz_laeuft_nach_spaeterem_schreibfehler_weiter(fehler, folgt):
+    aufrufe, zustand = _spiele({**ENTLADEN, "entladestrom": 0}, {"entity": fehler},
+                               flags={"cycle_active": True}, settings={"regulation_enabled": False})
+    assert aufrufe[0] == ("number.a_power", 0)
+    assert folgt in aufrufe
+    assert _warnung(zustand)
+
+
 def test_timeout_schreibt_ohne_blocking_und_ohne_meldung():
     aufrufe, zustand = _spiele(ZYKLUSSTART, {"entity": "a.timeout"})
     assert aufrufe == [("number.a_timeout", 3598.0), ("select.a_mode", "1")]

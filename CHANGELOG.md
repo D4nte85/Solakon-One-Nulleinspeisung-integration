@@ -7,6 +7,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- **Nullung ohne Nachschreibversuche:** Zwei Wege schrieben 0 W ohne das sofortige Wiederholen nach einem Schreibfehler. Die Abschaltsequenz beim Ausschalten der Regelung ließ ein gescheitertes 0 W stehen und schrieb danach Modus `'0'`; das Nachschreiben der Nullbestätigung beendete beim ersten Schreibfehler den Regelzyklus. Beide nullen jetzt mit bis zu zwei Nachschreibversuchen (`coordinator.py`, `output.py`, `zones.py`, README Punkt 16).
 - **Laden-Start mit gescheitertem Moduswechsel:** Netz-Laden (Fall GN) und Tarif-Laden (Fall GT) schreiben die Ladeleistung vor Modus `'3'`. Scheiterte nur der Modus-Schreibbefehl, blieb das Gerät in Modus `'1'` und entlud mit der Ladeleistung; der nächste Regelzyklus wiederholte den Fall, die Entladeregelung kam nie dran. Nach einem gescheiterten Moduswechsel setzt der Übergang eine zuvor geschriebene Ausgangsleistung über 0 jetzt mit Nachschreibversuchen auf 0 W (`coordinator.py`, `output.py`, README Punkt 17).
 - **Gescheiterter Moduswechsel gilt nicht als Moduswechsel:** Scheiterte der Modus-Schreibbefehl, merkte sich die Instanz trotzdem den Zeitpunkt des Wechsels. Schwesterinstanzen zählten sie dann in ihrer PI-Basis bis zur nächsten Netzmeldung mit 0 W, und die eigene Entladeregelung wartete auf eine frischere Netzmeldung. Der Zeitpunkt gilt jetzt erst nach einem gelungenen Moduswechsel (`device_writes.py`).
 
