@@ -5,6 +5,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+## [3.10.0] – 2026-12-11
+
 ### Behoben
 
 - **Nicht verfügbare Export-Limit-Entität ohne Warnung:** War die Export-Limit-Entität zugeordnet, lieferte aber keine Zahl, lief der Export-Limit-Abgleich still ins Leere. Jetzt erscheint dieselbe Warnung wie ohne zugeordnete Entität; der Text nennt beide Fälle und „nicht auf Aus“ statt „eingeschaltet“ (`device_writes.py`, `i18n.py`, README Hinweis 11).
