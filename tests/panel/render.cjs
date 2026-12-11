@@ -1,7 +1,7 @@
 // Rendert das Panel mit den Mock-Daten aus index.html über eine feste Aktionsfolge und
 // schreibt je Schritt das normalisierte Shadow-DOM:  node render.cjs <panel.js> <out.json> [textwurzel]
 // Textwurzel: Verzeichnis, aus dem fetch Panel- und Entity-Texte lädt (Standard: Repo).
-// Abgedeckt: 4 Szenarien × 2 Sprachen, alle Tabs, Eingaben, Speichern, Debug-Schalter,
+// Abgedeckt: 4 Szenarien × 2 Sprachen, alle Tabs, Eingaben, Speichern, Debug-Schalter, Abdunkeln nach Auswahlwert,
 // Verteilung, Wettläufe mit Instanzwechsel, Eingabe während des Speicherns (Einstellungen und Verteilung), überlappende
 // Statusabfragen, Fehlerpfade, scheiterndes Laden der Instanzliste. Poll-Timer und Toast-Timer sind
 // abgeschaltet, WS-Antworten im Wettlauf laufen über eine Warteschlange — deterministisch.
@@ -103,6 +103,13 @@ async function run(scenario, lang, startFehler = false) {
         click(sr.querySelector("#save-bar button")); await shot(`${prefix}/pi-saved`);
         const leer = sr.querySelector('#content input[type="number"]');
         if (leer) { leer.value = "7"; fire(leer, "change"); leer.value = ""; fire(leer, "change"); await shot(`${prefix}/pi-cleared`); }
+      }
+      if (id === "zones") {
+        // Auswahlwert als Bedingung von `dimIf`: der feste Wert ist nur im Modus Fester Wert hell
+        const sel = sr.querySelector('#content select[data-key="export_limit_mode"]');
+        for (const wert of ["fixed", "off"]) {
+          if (sel) { sel.value = wert; fire(sel, "change"); await shot(`${prefix}/export-limit-${wert}`); }
+        }
       }
       if (id === "surplus") {
         const cb = sr.querySelector('#content input[data-key="surplus_enabled"]');

@@ -5,6 +5,8 @@ import asyncio
 import json
 import re
 
+import pytest
+
 from tests import harness as h
 
 PANEL = (h.ROOT / "custom_components/solakon_nulleinspeisung/frontend/solakon-panel.js").read_text(encoding="utf-8")
@@ -16,15 +18,21 @@ def _schema() -> dict:
     return json.loads(json.dumps(sent[0][2]))
 
 
-def _num_keys() -> set[str]:
-    """Schlüssel aller Zahlenfelder im Layout, Vorlagen aufgelöst."""
-    keys = set(re.findall(r'\{ *k: *"([a-z0-9_]+)", *t: *"num"', PANEL))
+def _layout_keys(art: str = "[a-z]+") -> set[str]:
+    """Schlüssel aller Felder der Art `art` (Regex) im Layout, Vorlagen aufgelöst."""
+    keys = set(re.findall(rf'\{{ *k: *"([a-z0-9_]+)", *t: *"{art}"', PANEL))
+    feature = re.findall(rf'\{{ *k: *`\$\{{prefix\}}_([a-z_]+|\$\{{k\}})`, *t: *"{art}"', PANEL)
     for prefix, k in re.findall(r'sensorFeatureFields\("([a-z0-9_]+)", "([a-z]+)"\)', PANEL):
-        keys.add(f"{prefix}_{k}")
-    templates = re.findall(r'\{ *k: *`dyn_\$\{prefix\}_([a-z]+)`, *t: *"num"', PANEL)
+        keys.update(f"{prefix}_{k if t == '${k}' else t}" for t in feature)
+    templates = re.findall(rf'\{{ *k: *`dyn_\$\{{prefix\}}_([a-z]+)`, *t: *"{art}"', PANEL)
     for prefix in re.findall(r'dynOffSection\("[a-z0-9_]+", "([a-z0-9_]+)"', PANEL):
         keys.update(f"dyn_{prefix}_{t}" for t in templates)
     return keys
+
+
+def _num_keys() -> set[str]:
+    """Schlüssel aller Zahlenfelder im Layout, Vorlagen aufgelöst."""
+    return _layout_keys("num")
 
 
 def test_layout_ohne_grenzen():
@@ -55,3 +63,23 @@ def test_jeder_ws_statusschluessel_wird_im_panel_gelesen():
     names = [n if isinstance(n, str) else n[0] for n in status_view.WS_STATUS_KEYS]
     ungelesen = [n for n in names if not re.search(rf"\.{n}\b|\b{n}:|\"{n}\"", PANEL)]
     assert ungelesen == []
+
+
+# Settings, die das Panel außerhalb des Layouts schaltet: Regelung im Kopf, Ruhen im Debug-Tab.
+AUSSER_LAYOUT = {h.const.S_REGULATION_ENABLED, h.const.S_REST_IN_DISCHARGE}
+
+
+def test_jedes_setting_steht_im_layout():
+    fehlt = set(h.const.SETTINGS_SCHEMA) - _layout_keys() - AUSSER_LAYOUT
+    assert not fehlt, sorted(fehlt)
+    assert AUSSER_LAYOUT.isdisjoint(_layout_keys())
+
+
+@pytest.mark.parametrize("datei", ["panel.de.json", "panel.en.json"])
+def test_auswahltexte_decken_die_auswahl_ab(datei):
+    """`fields.<key>.c` jedes Auswahlfelds nennt genau dessen `choices`."""
+    texte = json.loads((h.ROOT / "custom_components/solakon_nulleinspeisung/frontend" / datei).read_text(encoding="utf-8"))
+    auswahl = {k: f.choices for k, f in h.const.SETTINGS_SCHEMA.items() if f.choices}
+    assert auswahl
+    for key, choices in auswahl.items():
+        assert set(texte["fields"][key]["c"]) == set(choices), key
