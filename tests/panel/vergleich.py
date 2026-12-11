@@ -50,6 +50,9 @@ def main(argv: list[str]) -> int:
     rev, zeige, muster = "HEAD", 3, []
     i = 0
     while i < len(argv):
+        if argv[i] in ("--zeige", "--ignoriere") and i + 1 >= len(argv):
+            print(f"{argv[i]} braucht ein Argument")
+            return 2
         if argv[i] == "--zeige":
             zeige, i = int(argv[i + 1]), i + 2
         elif argv[i] == "--ignoriere":
@@ -68,17 +71,23 @@ def main(argv: list[str]) -> int:
             v = r.sub("", v)
         return v
 
+    # Paarung über den Namen des Schnappschusses: ein neuer Render-Schritt verschiebt die übrigen nicht
+    alt_je, neu_je = dict(alt), dict(neu)
     abweichend = 0
-    for (na, va), (nb, vb) in zip(alt, neu):
-        if na != nb or norm(va) != norm(vb):
+    for name, vb in neu:
+        va = alt_je.get(name)
+        if va is not None and norm(va) != norm(vb):
             abweichend += 1
             if abweichend <= zeige:
-                print("==", na)
+                print("==", name)
                 print("\n".join(list(difflib.unified_diff(norm(va).split("\n"), norm(vb).split("\n"),
                                                           lineterm="", n=1))[2:30]))
-    if len(alt) != len(neu):
-        print(f"Anzahl Schnappschüsse: {rev} {len(alt)}, Arbeitsstand {len(neu)}")
-        abweichend += 1
+    nur_alt = [n for n, _ in alt if n not in neu_je]
+    nur_neu = [n for n, _ in neu if n not in alt_je]
+    abweichend += len(nur_alt) + len(nur_neu)
+    for titel, namen in ((f"nur in {rev}", nur_alt), ("nur im Arbeitsstand", nur_neu)):
+        if namen:
+            print(f"{titel}: {len(namen)} Schnappschüsse, etwa {', '.join(namen[:zeige])}")
     print(f"{abweichend} von {len(neu)} Schnappschüssen abweichend ({rev} gegen Arbeitsstand)")
     return 1 if abweichend else 0
 

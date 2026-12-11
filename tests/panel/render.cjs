@@ -1,6 +1,8 @@
 // Rendert das Panel mit den Mock-Daten aus index.html über eine feste Aktionsfolge und
 // schreibt je Schritt das normalisierte Shadow-DOM:  node render.cjs <panel.js> <out.json> [textwurzel]
 // Textwurzel: Verzeichnis, aus dem fetch Panel- und Entity-Texte lädt (Standard: Repo).
+// Die Mock-Daten (`index.html`) kommen immer aus dem Arbeitsstand, auch beim Render eines älteren Stands
+// durch vergleich.py; ein geänderter Mock zeigt sich deshalb nicht als Abweichung.
 // Abgedeckt: 4 Szenarien × 2 Sprachen, alle Tabs, Eingaben, Speichern, Debug-Schalter, Abdunkeln nach Auswahlwert,
 // Verteilung, Wettläufe mit Instanzwechsel, Eingabe während des Speicherns (Einstellungen und Verteilung), überlappende
 // Statusabfragen, Fehlerpfade, scheiterndes Laden der Instanzliste. Poll-Timer und Toast-Timer sind

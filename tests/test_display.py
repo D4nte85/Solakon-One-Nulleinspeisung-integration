@@ -29,17 +29,19 @@ def test_update_anzeigezone(soc, surplus, cycle, zone):
     assert d.zone_label == i18n.translate("de", f"zone_{zone}")
 
 
-@pytest.mark.parametrize("mode, at_rest, key", [
-    ("0", False, "disabled"),
-    ("1", False, "discharge"),
-    ("1", True, "rest_discharge"),
-    ("0", True, "disabled"),
-    ("3", False, "ac_charge"),
-    ("x", False, "unknown"),
+@pytest.mark.parametrize("mode, at_rest, regulation_on, key", [
+    ("0", False, True, "disabled"),
+    ("1", False, True, "discharge"),
+    ("1", True, True, "rest_discharge"),
+    ("0", True, True, "disabled"),
+    ("0", False, False, "disabled_regulation_off"),
+    ("1", False, False, "discharge"),
+    ("3", False, True, "ac_charge"),
+    ("x", False, True, "unknown"),
 ])
-def test_update_modusschluessel(mode, at_rest, key):
+def test_update_modusschluessel(mode, at_rest, regulation_on, key):
     d = _display()
-    d.update("de", 60, 20, mode, at_rest, False, False, True)
+    d.update("de", 60, 20, mode, at_rest, False, False, regulation_on)
     assert d.mode_key == key
 
 
@@ -62,6 +64,10 @@ def test_set_mode_zeitstempel_nur_bei_wechsel():
 
 @pytest.mark.parametrize("kw, zone, state", [
     (dict(regulation_on=False, blocked=True), 2, "disabled"),
+    (dict(regulation_on=False, blocked=True, target_enabled=True, charging_to_target=True), 2, "discharge_pause"),
+    (dict(blocked=True, charging_to_target=True), 2, "blocked"),
+    (dict(charging_to_target=True, control="surplus"), 2, "target_charging"),
+    (dict(control="grid_charge"), 2, "target_charging"),
     (dict(blocked=True, control="surplus"), 2, "blocked"),
     (dict(control="surplus", discharge_locked=True), 2, "exporting"),
     (dict(control="tariff_charge"), 2, "tariff_charging"),

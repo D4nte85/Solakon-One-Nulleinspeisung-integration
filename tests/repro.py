@@ -185,6 +185,8 @@ def spec_aus(szenario: dict) -> dict:
                 if unbekannt or "entity" not in eintrag:
                     raise SzenarioFehler(f"Schritt {nr}: schreibfehler braucht entity, unbekannt {sorted(unbekannt)}")
                 ziel, _ = entity_id(eintrag["entity"], prefixe)
+                if ziel in step["write_failures"]:
+                    raise SzenarioFehler(f"Schritt {nr}: schreibfehler nennt {ziel} mehrfach")
                 step["write_failures"][ziel] = eintrag.get("anzahl", True)
         spec["steps"].append(step)
     return spec

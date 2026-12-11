@@ -59,7 +59,7 @@ def test_feature_reading_meldet_grund(sensor, state, erwartet):
     assert reading.value is None and warning == erwartet
 
 
-def test_feature_values_skaliert_und_meldet_in_tabellenreihenfolge():
+def test_feature_values_skaliert_und_meldet_fehlenden_sperrsensor():
     hass = h.FakeHass()
     hass.states.set("sensor.pv", "5000", {"unit_of_measurement": "Wh"})
     settings = _settings(**{

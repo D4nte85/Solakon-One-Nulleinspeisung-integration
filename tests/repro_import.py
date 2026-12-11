@@ -117,7 +117,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--bis")
     ap.add_argument("--takt", default="netz")
     args = ap.parse_args(argv)
-    zuordnung = dict(m.split("=", 1) for m in args.map)
+    paare = [m.split("=", 1) for m in args.map]
+    groessen = [g for g, _ in paare]
+    if doppelt := sorted({g for g in groessen if groessen.count(g) > 1}):
+        ap.error(f"--map nennt {', '.join(doppelt)} mehrfach")
+    zuordnung = dict(paare)
     einheiten = dict(e.split("=", 1) for e in args.einheit)
     if "netz" not in zuordnung:
         ap.error("--map netz=<entity> fehlt")

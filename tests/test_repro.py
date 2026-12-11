@@ -38,6 +38,8 @@ def test_unbekanntes_flag_ist_ein_szenariofehler():
     ({"titel": "x", "verteilung": {"distributon_mode": "equal"}}, "distributon_mode"),
     ({"titel": "x", "verteilung_netz": {"sensor.grid_other": {"inst_a_kapazitaet": 2}}}, "inst_a_kapazitaet"),
     ({"titel": "x", "schritte": [{"nach": 0, "wer": "b"}]}, "'b'"),
+    ({"titel": "x", "schritte": [{"nach": 0, "schreibfehler": [{"entity": "a.leistung", "anzahl": 1},
+                                                              {"entity": "number.a_power"}]}]}, "mehrfach"),
 ])
 def test_unbekanntes_feld_im_szenario_ist_ein_szenariofehler(szenario, falsch):
     with pytest.raises(repro.SzenarioFehler, match=falsch):

@@ -49,7 +49,7 @@ def test_leerer_altschluessel_wird_nur_entfernt():
     assert DIST_KEY not in hass.storage
 
 
-def test_version_1_durchlaeuft_beide_schritte():
+def test_version_1_durchlaeuft_alle_schritte():
     hass, store = _setup()
     out = _migrate(store, 1, 1, {"hard_limit": 650, mig.OLD_CAPACITY_SENSOR: "sensor.cap_a"})
     assert out == {"hard_limit_z0": 650, "hard_limit_z1": 650, "charge_session": "none"}

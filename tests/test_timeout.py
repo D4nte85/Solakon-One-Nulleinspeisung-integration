@@ -55,7 +55,7 @@ def test_timer_wechsel_zwischen_dauer_und_dauer_minus_eins(gesetzt, neu):
 
 
 @pytest.mark.parametrize("timer", [3000, None])
-def test_fremder_timer_wert_wird_im_naechsten_zyklus_die_dauer(timer):
+def test_fremder_timer_wert_wird_die_dauer_und_einmal_geschrieben(timer):
     written: list[float] = []
     t = _timeout(written, 3599.0, dauer=300)
     asyncio.run(t.reset_if_due(timer))
