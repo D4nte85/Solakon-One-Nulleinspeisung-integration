@@ -74,37 +74,10 @@ html,body{margin:0;padding:0;background:var(--primary-background-color);min-heig
   // Standards der Verteilung wie const.py::DIST_DEFAULTS; get_distribution_config liefert sie mit.
   const DIST_DEFAULTS = Object.fromEntries(Object.entries(SCHEMA.distribution).map(([k, f]) => [k, f.default]));
 
-  // Deckt sich mit SETTINGS_DEFAULTS in const.py.
-  const DEFAULT_SETTINGS = {
-    regulation_enabled: false,
-    pi_enabled: true, p_factor: 1.3, i_factor: 0.05, tolerance: 15, wait_time: 3, stddev_window: 60, stddev_trim_count: 0,
-    zone1_limit: 50, zone3_limit: 20, discharge_max: 40,
-    hard_limit_z0: 800, hard_limit_z1: 800, export_limit_mode: "hard_limits", export_limit_value: 800,
-    offset_1: 30, offset_2: 10, pv_reserve: 50,
-    z1_night_enabled: false, offset_1_night: 30,
-    surplus_enabled: false, surplus_soc_threshold: 95, surplus_soc_hyst: 5, surplus_pv_hyst: 50,
-    surplus_forecast_enabled: false, surplus_forecast_threshold: 15.0,
-    surplus_lock_enabled: false, surplus_lock_sensor: "", surplus_lock_factor: 1.5,
-    ac_enabled: false, ac_soc_target: 90, ac_power_limit: 800, ac_hysteresis: 50, ac_min_power: 50,
-    ac_offset: -50,
-    tariff_enabled: false, tariff_price_sensor: "", tariff_cheap_threshold: 10, tariff_exp_threshold: 25,
-    tariff_soc_target: 90, tariff_soc_hyst: 3, tariff_power: 800, tariff_cheap_entity: "", tariff_exp_entity: "",
-    pv_forecast_enabled: false, pv_forecast_sensor: "", pv_forecast_threshold: 15.0,
-    zone1_force_enabled: false, zone1_force_sensor: "", zone1_force_threshold: 15.0, zone1_force_min_soc: 20,
-    night_enabled: false, night_hysteresis: 0, rest_in_discharge: false,
-    periodic_enabled: false, periodic_interval: 10,
-    remote_timeout: 3599,
-    target_charge_enabled: false, target_soc: 70, target_battery_priority: false,
-    target_source_ac: true, target_source_tariff: true, target_grid_charge: false,
-    target_grid_power: 800,
-    self_adjust_enabled: false, self_adjust_tolerance: 2,
-    dyn_z1_enabled: false, dyn_z1_min: 30, dyn_z1_max: 250, dyn_z1_noise: 15, dyn_z1_factor: 1.5, dyn_z1_negative: false,
-    dyn_z1_night_enabled: false, dyn_z1_night_min: 30, dyn_z1_night_max: 250, dyn_z1_night_noise: 15, dyn_z1_night_factor: 1.5, dyn_z1_night_negative: false,
-    dyn_z2_enabled: false, dyn_z2_min: 30, dyn_z2_max: 250, dyn_z2_noise: 15, dyn_z2_factor: 1.5, dyn_z2_negative: false,
-    dyn_ac_enabled: false, dyn_ac_min: 30, dyn_ac_max: 250, dyn_ac_noise: 15, dyn_ac_factor: 1.5, dyn_ac_negative: false,
-  };
-  // Demo-Instanzen regeln.
-  const DEMO_SETTINGS = { ...DEFAULT_SETTINGS, regulation_enabled: true };
+  // Standards der Settings wie const.py::SETTINGS_DEFAULTS, aus dem Schema abgeleitet.
+  const DEFAULT_SETTINGS = Object.fromEntries(Object.entries(SCHEMA.settings).map(([k, f]) => [k, f.default]));
+  // Demo-Instanzen regeln und gleichen das Export-Limit ab wie Bestandsinstanzen mit Export-Limit-Entität.
+  const DEMO_SETTINGS = { ...DEFAULT_SETTINGS, regulation_enabled: true, export_limit_mode: "hard_limits" };
 
   // Szenario-Auswahl für die Live-Vorschau — deckt die vier strukturell
   // unterschiedlichen Panel-Zustände ab (dazu "single-sister" unten): "single" (1 Instanz, keine Instanz-
