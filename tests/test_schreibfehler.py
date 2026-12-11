@@ -20,7 +20,9 @@ ZYKLUSSTART = {"soc": 90, "modus": "0", "leistung": 0, "ist": 0}
 ZONE3 = {"soc": 10, "modus": "1", "leistung": 300, "ist": 300}
 
 
-def _spiele(sensoren: dict, schreibfehler: dict | list, flags: dict | None = None, settings: dict | None = None):
+def _spiele(sensoren: dict, schreibfehler: dict | list, flags: dict | None = None, settings: dict | None = None,
+            ereignisse: list | None = None):
+    """Ein Regelzyklus von Instanz `a`; liefert Schreibbefehle und Zustand, `ereignisse` sammelt alle Ereignisse."""
     schritt: dict = {"nach": 0, "schreibfehler": schreibfehler}
     if settings:
         schritt["settings"] = settings
@@ -35,6 +37,8 @@ def _spiele(sensoren: dict, schreibfehler: dict | list, flags: dict | None = Non
     rec, ergebnisse = repro.spiele(szenario)
     assert all(ok for ok, _ in ergebnisse), ergebnisse
     schritt_rec = rec["steps"][-1]
+    if ereignisse is not None:
+        ereignisse.extend(schritt_rec["events"])
     aufrufe = [(ev[3], ev[4]) for ev in schritt_rec["events"] if ev[0] == "call"]
     return aufrufe, schritt_rec["state"]["a"]
 
@@ -44,8 +48,11 @@ def _warnung(zustand: dict) -> list:
 
 
 def test_leistung_scheitert_meldet_und_beendet_den_zyklus():
-    aufrufe, zustand = _spiele(ENTLADEN, {"entity": "a.leistung"}, flags={"cycle_active": True})
+    ereignisse: list = []
+    aufrufe, zustand = _spiele(ENTLADEN, {"entity": "a.leistung"}, flags={"cycle_active": True},
+                               ereignisse=ereignisse)
     assert [eid for eid, _ in aufrufe] == ["number.a_power"]
+    assert [ev[0] for ev in ereignisse if ev[0] in ("call", "sleep")] == ["call"]  # kein Warten nach dem Fehler
     assert _warnung(zustand)[0][1]["entity"] == "number.a_power"
 
 
@@ -64,6 +71,15 @@ def test_modus_scheitert_flags_bleiben_auf_altem_stand():
     assert zustand["resting"] is False
     assert _warnung(zustand)[0][1] == {
         "entity": "select.a_mode", "value": "1", "error": "Schreiben auf select.a_mode gescheitert"}
+
+
+@pytest.mark.parametrize("schreibfehler, resting", [({"entity": "a.modus"}, False), ([], True)])
+def test_ruhemodus_scheitert_resting_bleibt_auf_altem_stand(schreibfehler, resting):
+    """Fall B schreibt den Ruhemodus mit `rest`; scheitert der Modus, bleibt `resting` wie vorher."""
+    aufrufe, zustand = _spiele(ZONE3, schreibfehler, flags={"cycle_active": True})
+    assert ("select.a_mode", "0") in aufrufe
+    assert zustand["resting"] is resting
+    assert zustand["cycle_active"] is not resting
 
 
 def test_modus_gelingt_flags_folgen():

@@ -239,3 +239,20 @@ def test_nullung_nachschreiben_mit_schreibfehler_wird_wiederholt():
     asyncio.run(out.set_and_wait(0))
     assert written == [0, 0, 0, 0]
     assert warnings == ["warn_output_zero_unconfirmed"]
+
+
+def test_stillstand_neuschreiben_mit_schreibfehler_zaehlt_als_versuch():
+    """Scheitert das Neuschreiben, endet der Regelzyklus; die Episode zählt es, das nächste Urteil ist RECOVERY."""
+    messages_mod = importlib.import_module(h.PKG + ".messages")
+    written: list[float] = []
+
+    async def write(value):
+        written.append(value)
+        raise messages_mod.WriteFailed("number.a_power")
+
+    out = output_mod.Output(write, Ist(100.0, True, h.CLOCK.now - STALL_S), lambda: 0.0, lambda key, params: None)
+    with pytest.raises(messages_mod.WriteFailed):
+        asyncio.run(out.check_stall(400.0))
+    assert written == [400] and out.stall_actions == 1
+    h.CLOCK.now += STALL_S
+    assert asyncio.run(out.check_stall(400.0)) == (output_mod.Stall.RECOVERY, 100.0)

@@ -14,4 +14,5 @@ schritte:
 erwartet:
   - aufruf: {entity: a.leistung}
   - zustand_nicht: {last_error: ""}
+  - zustand: {integral: 0.0}  # Regelzyklus endet, der PI-Schritt zählt nicht
   - kein_log: Fehler in Regelschleife
