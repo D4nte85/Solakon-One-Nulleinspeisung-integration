@@ -143,14 +143,14 @@ class Output:
         """
         value = _clamp(value, 0, DEVICE_MAX_POWER)
         if value == 0:
-            await self._write_zero()
+            await self.write_zero()
         else:
             await self.set(value)
         await self._wait_for_target(value, ac_charge_mode=ac_charge_mode)
         if value == 0:
             await self._confirm_zero(ac_charge_mode)
 
-    async def _write_zero(self) -> None:
+    async def write_zero(self) -> None:
         """0 W schreiben, nach einem Schreibfehler bis zu `ZERO_RETRIES`-mal erneut; danach `WriteFailed`."""
         for attempt in range(ZERO_RETRIES + 1):
             try:

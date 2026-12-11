@@ -1,0 +1,29 @@
+titel: Laden-Start mit gescheitertem Moduswechsel lässt die Ladeleistung als Entladung stehen
+bezug: fix-2026-12-11-laden-start-mit-gescheitertem-moduswechsel-entlaedt
+# Tarif-Laden startet (Fall GT): Die Ausgangsleistung bekommt die Tarif-Ladeleistung, der
+# Modus-Schreibbefehl auf '3' scheitert. Das Gerät bleibt in Modus '1' und entlädt mit der
+# Ladeleistung. Erwartet: Nach dem gescheiterten Moduswechsel schreibt die Integration 0 W,
+# in jedem Regelzyklus, solange der Moduswechsel scheitert.
+netz: 300
+sensoren:
+  sensor.preis: {wert: 5.0, einheit: ct/kWh}
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true, tariff_enabled: true, tariff_price_sensor: sensor.preis}
+    flags: {cycle_active: true}
+    sensoren: {soc: 30, modus: "1", leistung: 100, ist: 100}
+schritte:
+  - nach: 0
+    schreibfehler: {entity: a.modus}
+  - nach: 5
+    schreibfehler: {entity: a.modus}
+erwartet:
+  - schritt: 1
+    aufruf: {entity: a.leistung, wert_min: 1}
+  - schritt: 1
+    aufruf: {entity: a.leistung, wert: 0}
+  - schritt: 2
+    aufruf: {entity: a.leistung, wert: 0}
+  - schritt: alle
+    zustand: {charge_session: none}
+  - kein_log: Fehler in Regelschleife

@@ -128,3 +128,22 @@ def test_schreibfehler_setzt_last_written_zurueck():
     with pytest.raises(messages_mod.WriteFailed):
         asyncio.run(out.set(100))
     assert out.last_written is False
+
+
+@pytest.mark.parametrize("leistung, nullung", [(800, [800, 0]), (0, [0])])
+def test_modus_scheitert_nach_ausgangsleistung_ueber_null_wird_genullt(leistung, nullung):
+    """F1 aus Review 16: Laden-Start (GN, GT) schreibt die Ladeleistung vor Modus '3'. Scheitert der Modus,
+    darf sie in Modus '1' nicht als Entladung stehen bleiben."""
+    zones_mod = importlib.import_module(h.PKG + ".zones")
+    hass = h.FakeHass("de")
+    h.install_groups(hass)
+    coord = h.make_coord(hass)
+    coord.settings[h.const.S_REGULATION_ENABLED] = True
+    for eid, wert in (("number.a_power", 100), ("select.a_mode", "1"), ("number.a_timeout", 3599),
+                      ("sensor.grid", 300), ("sensor.a_actual", 100)):
+        hass.states.set(eid, wert)
+    hass.write_failures["select.a_mode"] = True
+    with pytest.raises(messages_mod.WriteFailed):
+        asyncio.run(coord._transition(zones_mod.Transition(
+            output=leistung, ac_charge_mode=True, timer_first=True, mode="3", wait=False)))
+    assert [ev[4] for ev in hass.events if ev[0] == "call" and ev[3] == "number.a_power"] == nullung

@@ -490,7 +490,8 @@ class SolakonCoordinator:
         `flags` setzt nur die Zustandsflags, die nicht None sind; mit Modus erst nach dem
         Modus-Schreibbefehl, damit sie nach einem Schreibfehler (`WriteFailed`) zum Gerät passen.
         Der Timer schaltet nur mit einem geschriebenen Modus; jeder geschriebene Modus setzt
-        `resting` auf `t.rest`.
+        `resting` auf `t.rest`. Scheitert der Modus nach einer geschriebenen Ausgangsleistung über 0,
+        nullt der Übergang sie mit Nachschreibversuchen, bevor der Schreibfehler weitergeht.
         """
         if t.reset_integral:
             self.pi.reset()
@@ -506,7 +507,12 @@ class SolakonCoordinator:
         if t.mode is not None and not t.timer_first:
             await self.timeout.toggle()
         if t.mode is not None:
-            await self.writes.mode(t.mode)
+            try:
+                await self.writes.mode(t.mode)
+            except WriteFailed:
+                if t.output:
+                    await self.out.write_zero()
+                raise
             self.resting = t.rest
             self._apply_flags(t.flags)
 
