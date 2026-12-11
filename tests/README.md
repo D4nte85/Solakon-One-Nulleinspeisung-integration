@@ -130,7 +130,7 @@ schritte:             # je Schritt: Uhr vor, Sensoren setzen, regeln
     settings: {tariff_enabled: false}   # optional: über async_update_settings der Instanz a
     wer: a            # a | all
     nach_aufruf: {entity: a.export, setzen: {a.solar: unavailable}}   # optional: einmalig nach dem ersten Schreibbefehl auf entity, auch wenn HA ihn abweist
-    schreibfehler: {entity: a.leistung, anzahl: 1}   # optional, auch als Liste: Schreibbefehle auf entity scheitern (ohne anzahl alle im Schritt)
+    schreibfehler: {entity: a.leistung, anzahl: 1}   # optional, auch als Liste: Schreibbefehle auf entity scheitern (ohne anzahl alle im Schritt), je Entität höchstens ein Eintrag
 erwartet:
   - schritt: alle     # Nummer ab 1, letzter (Standard) oder alle
     kein_aufruf: {entity: a.leistung, wert_min: 1201}
@@ -185,10 +185,12 @@ Regellauf einer Instanz: Eingänge davor, Schreibbefehle, Zustand danach.
 
 `tests/panel/render.cjs` lädt `index.html` mit dem echten Panel in jsdom und nimmt über eine
 feste Aktionsfolge rund 500 Schnappschüsse des Shadow-DOM auf: 4 Szenarien × 2 Sprachen,
-alle Tabs, Eingaben, Validierungspunkt (Zahl, Text, fehlende Entity), Speichern, Debug-Schalter,
+alle Tabs, Eingaben, Validierungspunkt (Zahl, Text, fehlende Entity), Abdunkeln nach Auswahlwert, Speichern, Debug-Schalter,
 Verteilung, Wettläufe mit Instanzwechsel, Eingabe während des Speicherns (Einstellungen und
 Verteilung), Fehlerpfade und ein scheiterndes Laden der Instanzliste beim Start. Überlappende
 Statusabfragen stehen als Liste der WS-Aufrufe im Schnappschuss `status/ueberlappend`, ob nach dem
 gescheiterten Start die Sekundenabfrage läuft, in `start-fehler/sekundenabfrage`. `vergleich.py` rendert einen git-Stand
 und den Arbeitsstand, jeweils mit den Panel- und Entity-Texten dieses Stands, und zeigt die
-Unterschiede; `--ignoriere REGEX` blendet bewusste Änderungen aus.
+Unterschiede; `--ignoriere REGEX` blendet bewusste Änderungen aus. Gepaart wird über den Namen des
+Schnappschusses, Schnappschüsse nur auf einer Seite werden einzeln gemeldet. Die Mock-Daten aus
+`index.html` und die Aktionsfolge aus `render.cjs` kommen für beide Stände aus dem Arbeitsstand.
