@@ -1,0 +1,31 @@
+titel: Export-Limit-Abgleich folgt einem Wechsel von Modus und Wert im laufenden Betrieb
+bezug: 2026-12-11-architektur-review-16-design
+# Modus Aus mit 500 W im Gerät: kein Schreibbefehl. Wechsel auf Fester Wert 600 W: Abgleich auf 600.
+# Das Gerät meldet 600,4 W, im Totband um 600: kein Schreibbefehl. Wechsel auf Hard-Limits (Zone-1/2-Limit
+# 900 W): Abgleich auf 900. Zurück auf Aus: kein Schreibbefehl, das Gerät behält 900.
+netz: 100
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true, export_limit_mode: "off", hard_limit_z1: 900}
+    sensoren: {soc: 60, modus: "1", export: 500}
+schritte:
+  - nach: 0
+  - nach: 5
+    settings: {export_limit_mode: fixed, export_limit_value: 600}
+  - nach: 5
+    setzen: {a.export: 600.4}
+  - nach: 5
+    settings: {export_limit_mode: hard_limits}
+  - nach: 5
+    settings: {export_limit_mode: "off"}
+erwartet:
+  - schritt: 1
+    kein_aufruf: {entity: a.export}
+  - schritt: 2
+    aufruf: {entity: a.export, wert: 600}
+  - schritt: 3
+    kein_aufruf: {entity: a.export}
+  - schritt: 4
+    aufruf: {entity: a.export, wert: 900}
+  - schritt: 5
+    kein_aufruf: {entity: a.export}

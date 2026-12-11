@@ -706,9 +706,13 @@ def k4(c: Ctx):
 
 def k5(c: Ctx):
     eid = c.cfg.get(C.CONF_EXPORT_LIMIT)
-    if not eid or not c.normal():
+    if not eid:
         return None
     modus = c.settings.get(C.S_EXPORT_LIMIT_MODE, C.SETTINGS_DEFAULTS[C.S_EXPORT_LIMIT_MODE])
+    if modus == C.EXPORT_LIMIT_OFF and c.schreibt(eid):
+        return f"Export-Limit im Modus Aus geschrieben: {[a[4] for a in c.schreibt(eid)]}"
+    if not c.normal():
+        return None
     if modus == C.EXPORT_LIMIT_FIXED:
         soll = c.settings.get(C.S_EXPORT_LIMIT_VALUE, C.SETTINGS_DEFAULTS[C.S_EXPORT_LIMIT_VALUE])
     elif modus == C.EXPORT_LIMIT_HARD:

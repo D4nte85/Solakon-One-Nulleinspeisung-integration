@@ -57,6 +57,14 @@ def test_enum_optionen_uebersetzt(sensor, optionen):
     assert set(getattr(h.const, optionen)) == set(zustaende)
 
 
+@pytest.mark.parametrize("datei", ["strings.json", "translations/de.json", "translations/en.json"])
+def test_select_optionen_uebersetzt(datei):
+    """Die Zustände der Select-Entität des Export-Limit-Abgleichs decken genau `EXPORT_LIMIT_MODES` ab."""
+    daten = json.loads((KOMPONENTE / datei).read_text(encoding="utf-8"))
+    zustaende = daten["entity"]["select"][h.const.S_EXPORT_LIMIT_MODE]["state"]
+    assert set(h.const.EXPORT_LIMIT_MODES) == set(zustaende)
+
+
 
 @pytest.mark.parametrize("datei", ["strings.json", "translations/de.json", "translations/en.json"])
 @pytest.mark.parametrize("flow", ["config", "options"])

@@ -46,7 +46,7 @@ class Umgebung:
         for p in prefixes:
             entry = self.entries[p]
             await h.integration.async_setup_entry(self.hass, entry)
-            for platform in (h.sensor_mod, h.binary_mod, h.switch_mod, h.number_mod):
+            for platform in (h.sensor_mod, h.binary_mod, h.switch_mod, h.number_mod, h.select_mod):
                 await platform.async_setup_entry(self.hass, entry, self.hass.config_entries.adder(entry.entry_id))
 
     async def unload(self, *prefixes):

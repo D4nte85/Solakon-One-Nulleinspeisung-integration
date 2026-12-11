@@ -7,6 +7,7 @@ Eintrag zu entfernen.
 from __future__ import annotations
 
 import dataclasses
+from pathlib import Path
 
 import pytest
 
@@ -36,7 +37,6 @@ def test_e3():
 
 def _gesperrtes_ladeende() -> inv.Ctx:
     """Regellauf des Repros zum Lade-Ende in der Tarifsperre, in dem Fall H feuert."""
-    from pathlib import Path
     from tests import repro
     szenario = repro.lade(Path(__file__).parent / "repro" / "fix-2026-11-16-ladeende-in-tarifsperre-entlaedt.yaml")
     spec = {**repro.spec_aus(szenario), "id": "ladeende-tarifsperre"}
@@ -52,6 +52,19 @@ def test_j7_haelt_im_repro_und_schlaegt_bei_verstoss_an():
     assert inv.j7(dataclasses.replace(c, flags={**c.flags, "resting": False}))
     schreiben = ("call", "number", "set_value", c.e(inv.C.CONF_ACTIVE_POWER), 300)
     assert inv.j7(dataclasses.replace(c, aufrufe=[*c.aufrufe, schreiben]))
+
+
+def test_k5_haelt_im_modus_aus_und_schlaegt_bei_schreibbefehl_an():
+    """Die Golden-Szenarien führen den Modus Aus nur ohne Export-Limit-Entität; geprüft wird am Repro."""
+    from tests import repro
+    szenario = repro.lade(Path(__file__).parent / "repro" / "review-2026-12-11-export-limit-abgleich-im-betrieb.yaml")
+    spec = {**repro.spec_aus(szenario), "id": "export-limit-im-betrieb"}
+    aus = [c for c in inv.kontexte("repro", spec) if c.settings.get(inv.C.S_EXPORT_LIMIT_MODE) == inv.C.EXPORT_LIMIT_OFF]
+    assert len(aus) == 2
+    for c in aus:
+        assert inv.k5(c) is None
+        schreiben = ("call", "number", "set_value", c.e(inv.C.CONF_EXPORT_LIMIT), 700)
+        assert inv.k5(dataclasses.replace(c, aufrufe=[*c.aufrufe, schreiben]))
 
 
 def _mit_flags(c: inv.Ctx, **kw) -> inv.Ctx:
