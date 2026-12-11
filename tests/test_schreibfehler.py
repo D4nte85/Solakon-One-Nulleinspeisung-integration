@@ -49,6 +49,14 @@ def test_leistung_scheitert_meldet_und_beendet_den_zyklus():
     assert _warnung(zustand)[0][1]["entity"] == "number.a_power"
 
 
+@pytest.mark.parametrize("schreibfehler, integral_bleibt", [({"entity": "a.leistung"}, True), ([], False)])
+def test_entladeregelung_scheitert_integral_bleibt_auf_dem_stand_vor_dem_schritt(schreibfehler, integral_bleibt):
+    """F5 aus Review 16: Ein gescheiterter PI-Schritt darf das Integral nicht fortschreiben."""
+    aufrufe, zustand = _spiele(ENTLADEN, schreibfehler, flags={"cycle_active": True})
+    assert aufrufe and aufrufe[0][0] == "number.a_power"
+    assert (zustand["integral"] == 0.0) is integral_bleibt
+
+
 def test_modus_scheitert_flags_bleiben_auf_altem_stand():
     aufrufe, zustand = _spiele(ZYKLUSSTART, {"entity": "a.modus"})
     assert ("select.a_mode", "1") in aufrufe

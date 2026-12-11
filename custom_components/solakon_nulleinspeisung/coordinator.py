@@ -935,9 +935,15 @@ class SolakonCoordinator:
             self._set_last_action(d.action, frm=current_power, to=d.value)
             await self.out.set_and_wait(d.value, ac_charge_mode=d.ac_charge_mode)
         elif d.kind == PI_STEP:
+            # Scheitert der Schreibbefehl, gilt der Schritt als nicht getan: Integral zurück auf den Stand davor
+            integral = self.pi.integral
             new_pw = self.pi.calculate(d.step, grid)
             self._set_last_action(d.step.action, frm=current_power, to=new_pw)
-            await self.out.set_and_wait(new_pw)
+            try:
+                await self.out.set_and_wait(new_pw)
+            except WriteFailed:
+                self.pi.integral = integral
+                raise
         elif d.kind == STALL_CHECK:
             stall_action = await self._handle_output_stall(d.limit, cs.rest_in_discharge)
         elif d.kind == STALL_RESET:
