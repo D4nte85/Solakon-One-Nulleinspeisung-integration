@@ -193,6 +193,14 @@ def a4(c: Ctx):
             alt = a[4]
 
 
+
+def a5(c: Ctx):
+    t = c.settings.get(C.S_REMOTE_TIMEOUT, C.SETTINGS_DEFAULTS[C.S_REMOTE_TIMEOUT])
+    fremd = [a[4] for a in c.schreibt(c.e(C.CONF_TIMEOUT_SET)) if a[4] not in (t, t - 1)]
+    if fremd:
+        return f"Timer-Wert {fremd} statt {t} oder {t - 1}"
+
+
 def b1(c: Ctx):
     if not c.normal() or c.aus_seit is not None:
         return None

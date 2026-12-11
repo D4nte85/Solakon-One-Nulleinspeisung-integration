@@ -1,0 +1,31 @@
+titel: Fernsteuerungs-Timeout folgt einem Wechsel der Dauer im laufenden Betrieb in beide Richtungen
+bezug: 2026-12-11-architektur-review-16-design
+# a regelt in Zone 1 mit Standarddauer 3599, im Gerät steht 3599, Countdown hoch: kein Timer-Schreibbefehl.
+# Wechsel auf 300: der gesetzte Timer ist weder 300 noch 299, der Timeout-Reset schreibt 300.
+# Countdown unter 120: Wechsel auf 299. Zurück auf 3599: 299 ist fremd, der Timeout-Reset schreibt 3599.
+netz: 50
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true}
+    flags: {cycle_active: true}
+    sensoren: {soc: 80, modus: "1", leistung: 200, ist: 200, solar: 0, countdown: 3000, timeout: 3599}
+schritte:
+  - nach: 0
+  - nach: 30
+    settings: {remote_timeout: 300}
+  - nach: 30
+    setzen: {a.countdown: 100}
+  - nach: 30
+    setzen: {a.countdown: 3000}
+    settings: {remote_timeout: 3599}
+erwartet:
+  - schritt: 1
+    kein_aufruf: {entity: a.timeout}
+  - schritt: 2
+    aufruf: {entity: a.timeout, wert: 300}
+  - schritt: 3
+    aufruf: {entity: a.timeout, wert: 299}
+  - schritt: 4
+    aufruf: {entity: a.timeout, wert: 3599}
+  - schritt: alle
+    kein_aufruf: {entity: a.timeout, wert_min: 301, wert_max: 3598}
