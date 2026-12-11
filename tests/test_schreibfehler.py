@@ -191,3 +191,22 @@ def test_modus_scheitert_nach_ausgangsleistung_ueber_null_wird_genullt(leistung,
         asyncio.run(coord._transition(zones_mod.Transition(
             output=leistung, ac_charge_mode=True, timer_first=True, mode="3", wait=False)))
     assert [ev[4] for ev in hass.events if ev[0] == "call" and ev[3] == "number.a_power"] == nullung
+
+
+
+def test_uebergang_ohne_modus_setzt_flags_erst_nach_der_ausgangsleistung():
+    """K1 aus Review 16: Scheitert die Nullung eines Übergangs ohne Modus (0B mit `keep_mode`),
+    bleiben die Flags auf dem alten Stand."""
+    zones_mod = importlib.import_module(h.PKG + ".zones")
+    hass = h.FakeHass("de")
+    h.install_groups(hass)
+    coord = h.make_coord(hass)
+    coord.settings[h.const.S_REGULATION_ENABLED] = True
+    coord.surplus_active = True
+    for eid, wert in (("number.a_power", 800), ("select.a_mode", "1"), ("sensor.grid", -300)):
+        hass.states.set(eid, wert)
+    hass.write_failures["number.a_power"] = True
+    with pytest.raises(messages_mod.WriteFailed):
+        asyncio.run(coord._transition(zones_mod.Transition(
+            reset_integral=True, flags=zones_mod.FlagUpdate(surplus_active=False), output=0)))
+    assert coord.surplus_active is True

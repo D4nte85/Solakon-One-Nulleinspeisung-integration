@@ -29,7 +29,6 @@ class PathInputs:
 
     cs: CycleSettings
     limits: PowerLimits
-    mode: str
     cycle_active: bool
     surplus_active: bool
     session: str

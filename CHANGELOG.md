@@ -7,6 +7,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- **Nicht verfügbare Export-Limit-Entität ohne Warnung:** War die Export-Limit-Entität zugeordnet, lieferte aber keine Zahl, lief der Export-Limit-Abgleich still ins Leere. Jetzt erscheint dieselbe Warnung wie ohne zugeordnete Entität; der Text nennt beide Fälle und „nicht auf Aus“ statt „eingeschaltet“ (`device_writes.py`, `i18n.py`, README Hinweis 11).
+- **Flags eines Übergangs ohne Moduswechsel:** Ein Übergang ohne Modus-Schreibbefehl (Überschuss-Austritt mit beibehaltenem Modus) setzte seine Flags vor dem Nullen der Ausgangsleistung; scheiterte das Nullen, galt der Überschuss schon als beendet. Die Flags folgen jetzt nach dem letzten Schreibbefehl (`coordinator.py`).
 - **Migration 2.4 überschreibt den Export-Limit-Abgleich:** Lief die Migration auf Settings 2.4 erneut, etwa nach einem Downgrade auf v3.9.8 und erneutem Update, setzte sie einen schon gespeicherten Modus des Export-Limit-Abgleichs (Aus, Fester Wert) wieder auf Hard-Limits. Ein gespeicherter Modus bleibt jetzt erhalten (`migrations.py`).
 - **Integral nach gescheitertem PI-Schritt:** Scheiterte der Schreibbefehl der Entladeregelung, stand das Integral schon auf dem Wert des nicht ausgeführten Schritts; der nächste Regelzyklus rechnete von dort weiter. Das Integral geht jetzt auf den Stand vor dem Schritt zurück (`coordinator.py`, README Abschnitt Entlade-PI).
 - **Nullung ohne Nachschreibversuche:** Zwei Wege schrieben 0 W ohne das sofortige Wiederholen nach einem Schreibfehler. Die Abschaltsequenz beim Ausschalten der Regelung ließ ein gescheitertes 0 W stehen und schrieb danach Modus `'0'`; das Nachschreiben der Nullbestätigung beendete beim ersten Schreibfehler den Regelzyklus. Beide nullen jetzt mit bis zu zwei Nachschreibversuchen (`coordinator.py`, `output.py`, `zones.py`, README Punkt 16).
@@ -15,6 +17,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **Pfadwahl ohne Modus:** Das unbenutzte Feld `mode` der Eingänge der Pfadwahl entfällt (`paths.py`, `coordinator.py`).
 - **Schreibmodul je Stelle:** Ausgangsleistung, Timer, Modus, Entladestrom und Export-Limit haben je eine eigene Methode mit fester Fehlerregel; die Aufrufer übergeben keine Entity-IDs und Schalter mehr (`device_writes.py`, `coordinator.py`).
 
 ## [3.9.9] – 2026-12-11

@@ -318,8 +318,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "en": "Write command {entity} = {value} failed: {error}",
     },
     "warn_export_limit_unassigned": {
-        "de": "Export-Limit-Abgleich eingeschaltet, aber keine Export-Limit-Entität zugeordnet",
-        "en": "Export limit sync enabled, but no export limit entity assigned",
+        "de": "Export-Limit-Abgleich nicht auf Aus, aber keine Export-Limit-Entität zugeordnet oder verfügbar",
+        "en": "Export limit sync not set to off, but no export limit entity assigned or available",
     },
     "warn_output_stuck": {
         "de": "Ausgang bleibt bei {actual:.0f} W statt {limit:.0f} W — zurück in den Ruhezustand",

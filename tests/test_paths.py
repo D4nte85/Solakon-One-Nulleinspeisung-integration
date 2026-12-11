@@ -18,7 +18,7 @@ CS = schema.cycle_settings(h.const.SETTINGS_DEFAULTS)._replace(
 )
 LIMITS = limits.PowerLimits(zone0=1200, zone12=800, ac=800, export=1200, pv_reserve=50)
 BASE = dict(
-    cs=CS, limits=LIMITS, mode="1", cycle_active=True, surplus_active=False, session="none", cap_reason="",
+    cs=CS, limits=LIMITS, cycle_active=True, surplus_active=False, session="none", cap_reason="",
     grid=30.0, grid_fresh=True, solar=5000.0, current_power=400.0,
     ac_offset=-50.0, target_offset=30.0, ac_share=1.0, share=1.0,
     ac_charge=300.0, ac_pool_charge=300.0, discharge=390.0, discharge_pool=390.0, discharge_base=400.0,
@@ -33,9 +33,8 @@ def _decide(**over):
 
 
 def test_deckel_hinweis_folgt_der_grenze():
-    # Ohne Zyklus deckelt die PV schon ohne Grund: kein Hinweis. Im Zyklus deckelt erst der Grund,
-    # auch bei veraltetem Modus '3' nach Fall I.
-    for over, action in ((dict(cycle_active=False), "act_pi"), (dict(mode="3"), "act_pi_sister_charging")):
+    # Ohne Zyklus deckelt die PV schon ohne Grund: kein Hinweis. Im Zyklus deckelt erst der Grund.
+    for over, action in ((dict(cycle_active=False), "act_pi"), (dict(), "act_pi_sister_charging")):
         d = _decide(grid=200.0, cap_reason="sister_charging", solar=450.0, current_power=300.0, **over)
         assert (d.kind, d.step.limit, d.step.action) == (paths.PI_STEP, 400.0, action)
 

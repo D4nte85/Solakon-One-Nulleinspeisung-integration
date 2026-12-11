@@ -75,12 +75,14 @@ class DeviceWrites:
     async def export_limit(self, target: int) -> bool:
         """Export-Limit auf `target` korrigieren, wenn es abweicht; ein Schreibfehler meldet nur.
 
-        False, wenn keine Entität zugeordnet ist.
+        False, wenn keine Entität zugeordnet ist oder sie keine Zahl liefert.
         """
         export_entity = self._cfg().get(CONF_EXPORT_LIMIT, "")
         if not export_entity:
             return False
-        current = self._read_number(export_entity)
+        current = read_number(self._hass, export_entity).value
+        if current is None:
+            return False
         if await self._number(export_entity, target, only_if_changed=True, current=current):
             _LOGGER.info("Solakon: Export-Limit korrigiert %d → %d W", int(current), target)
         return True

@@ -487,16 +487,15 @@ class SolakonCoordinator:
     async def _transition(self, t: Transition) -> None:
         """Zustandsübergang in fester Folge: Integral, Output, Timer, Modus, Flags (siehe `zones.Transition`).
 
-        `flags` setzt nur die Zustandsflags, die nicht None sind; mit Modus erst nach dem
-        Modus-Schreibbefehl, damit sie nach einem Schreibfehler (`WriteFailed`) zum Gerät passen.
+        `flags` setzt nur die Zustandsflags, die nicht None sind, erst nach dem letzten Schreibbefehl
+        des Übergangs (Modus, sonst Ausgangsleistung), damit sie nach einem Schreibfehler
+        (`WriteFailed`) zum Gerät passen.
         Der Timer schaltet nur mit einem geschriebenen Modus; jeder geschriebene Modus setzt
         `resting` auf `t.rest`. Scheitert der Modus nach einer geschriebenen Ausgangsleistung über 0,
         nullt der Übergang sie mit Nachschreibversuchen, bevor der Schreibfehler weitergeht.
         """
         if t.reset_integral:
             self.pi.reset()
-        if t.mode is None:
-            self._apply_flags(t.flags)
         if t.mode is not None and t.timer_first:
             await self.timeout.toggle()
         if t.output is not None:
@@ -506,17 +505,19 @@ class SolakonCoordinator:
                 await self.out.write_zero()
             else:
                 await self.out.set(t.output)
-        if t.mode is not None and not t.timer_first:
-            await self.timeout.toggle()
-        if t.mode is not None:
-            try:
-                await self.writes.mode(t.mode)
-            except WriteFailed:
-                if t.output:
-                    await self.out.write_zero()
-                raise
-            self.resting = t.rest
+        if t.mode is None:
             self._apply_flags(t.flags)
+            return
+        if not t.timer_first:
+            await self.timeout.toggle()
+        try:
+            await self.writes.mode(t.mode)
+        except WriteFailed:
+            if t.output:
+                await self.out.write_zero()
+            raise
+        self.resting = t.rest
+        self._apply_flags(t.flags)
 
     def _apply_flags(self, flags: FlagUpdate | None) -> None:
         """Zustandsflags übernehmen, die nicht None sind."""
@@ -916,7 +917,7 @@ class SolakonCoordinator:
 
         # ── 11c. PI-Pfade ────────────────────────────────────────────────────
         d = decide_path(PathInputs(
-            cs=cs, limits=limits, mode=mode, cycle_active=self.cycle_active,
+            cs=cs, limits=limits, cycle_active=self.cycle_active,
             surplus_active=self.surplus_active, session=self.charge_session, cap_reason=cap_reason,
             grid=grid, grid_fresh=self.writes.reported_after_mode(grid_ts), solar=solar, current_power=current_power,
             ac_offset=ac_offset, target_offset=target_offset, ac_share=pos.ac_share, share=pos.share,
