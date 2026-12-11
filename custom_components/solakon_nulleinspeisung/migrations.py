@@ -3,15 +3,15 @@ from __future__ import annotations
 
 import logging
 
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.storage import Store
 
 from .const import (
-    CHARGE_SESSION_KEY, CONF_EXPORT_LIMIT, CONF_GRID_SENSOR, DIST_GLOBAL_MAX, DIST_MODE, DOMAIN, S_HARD_LIMIT_Z0, S_HARD_LIMIT_Z1, S_PV_FORECAST_SENSOR,
-    EXPORT_LIMIT_HARD, S_EXPORT_LIMIT_MODE, SESSION_AC, SESSION_GRID, SESSION_NONE, SESSION_TARIFF,
-    STORAGE_MINOR_VERSION, STORAGE_VERSION,
+    CHARGE_SESSION_KEY, CONF_EXPORT_LIMIT, CONF_GRID_SENSOR, DIST_GLOBAL_MAX, DIST_MODE, DOMAIN,
+    EXPORT_LIMIT_HARD, S_EXPORT_LIMIT_MODE, S_HARD_LIMIT_Z0, S_HARD_LIMIT_Z1, S_PV_FORECAST_SENSOR,
+    SESSION_AC, SESSION_GRID, SESSION_NONE, SESSION_TARIFF, STORAGE_MINOR_VERSION, STORAGE_VERSION,
     capacity_key,
 )
 from .schema import InvalidSettings
@@ -31,6 +31,11 @@ OLD_SESSION_FLAGS = {
 # Unique-ID-Suffix des Binärsensors der Nacht-Forcierung bis Config-Entry 1.2 und seither.
 OLD_ZONE1_FORCED_KEY = "zone1_forced"
 ZONE1_FORCED_KEY = "forecast_zone1_forced"
+
+
+def _entry(hass: HomeAssistant, entry_id: str) -> ConfigEntry | None:
+    """Config-Entry `entry_id` dieser Integration, None wenn es ihn nicht gibt."""
+    return next((e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id == entry_id), None)
 
 
 def _grid_groups(hass: HomeAssistant) -> set[str]:
@@ -74,7 +79,7 @@ async def _capacity_to_dist(hass: HomeAssistant, entry_id: str, data: dict) -> d
     from .group_store import require_store
 
     store = require_store(hass)
-    entry = next((e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id == entry_id), None)
+    entry = _entry(hass, entry_id)
     if entry is None:
         return data
     migrated = dict(data)
@@ -101,9 +106,11 @@ def _session_from_flags(data: dict) -> dict:
 
 def _export_limit_mode(hass: HomeAssistant, entry_id: str, data: dict) -> dict:
     """Settings 2.3 → 2.4: Modus `hard_limits` des Export-Limit-Abgleichs, wenn die Instanz eine
-    Export-Limit-Entität zugeordnet hat; sonst gilt der Standard `off`.
+    Export-Limit-Entität zugeordnet hat; sonst gilt der Standard `off`. Ein schon gespeicherter Modus bleibt.
     """
-    entry = next((e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id == entry_id), None)
+    if S_EXPORT_LIMIT_MODE in data:
+        return data
+    entry = _entry(hass, entry_id)
     if entry is None or not entry.data.get(CONF_EXPORT_LIMIT):
         return data
     return {**data, S_EXPORT_LIMIT_MODE: EXPORT_LIMIT_HARD}

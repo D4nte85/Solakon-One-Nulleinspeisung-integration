@@ -103,6 +103,18 @@ def test_ohne_export_limit_entitaet_bleibt_der_modus_offen():
     assert _migrate(store, 2, 3, {"zone1_limit": 50}) == {"zone1_limit": 50}
 
 
+def test_vorhandener_modus_des_export_limit_abgleichs_bleibt():
+    """F6 aus Review 16: Ein schon gespeicherter Modus (etwa nach Downgrade und erneutem Update) bleibt."""
+    _, store = _setup(export_limit=True)
+    assert _migrate(store, 2, 3, {"export_limit_mode": "fixed"}) == {"export_limit_mode": "fixed"}
+
+
+def test_ohne_eintrag_bleibt_der_modus_offen():
+    hass, store = _setup(export_limit=True)
+    hass.config_entries.entries = []
+    assert _migrate(store, 2, 3, {"zone1_limit": 50}) == {"zone1_limit": 50}
+
+
 def test_entry_migration_entfernt_die_binaersensoren_der_lade_flags():
     hass = h.FakeHass("de")
     entry = h.FakeEntry("entry_a", h.entry_data("a"))
