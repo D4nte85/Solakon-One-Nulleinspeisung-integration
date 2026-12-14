@@ -15,9 +15,7 @@ Die Integration regelt die Ausgangsleistung des Wechselrichters über einen **PI
 >
 > **Repository:** https://github.com/solakon-de/solakon-one-homeassistant
 >
-> Sie ist **nicht im Katalog** enthalten und muss über ihren GitHub-Link hinzugefügt werden:
-> - **ab HA 2026.11:** Einstellungen → Marketplace → *Über Link hinzufügen* → obige URL als *GitHub-Link* → *Hinzufügen* (verlangt eine GitHub-Verbindung)
-> - **bis HA 2026.10:** HACS → Integrationen → ⋮ → *Benutzerdefiniertes Repository hinzufügen* → obige URL, Kategorie **Integration**
+> Sie steht im Katalog: **Einstellungen → Marketplace** öffnen, nach **Solakon ONE** suchen → **Installieren**, danach Home Assistant neu starten. Bis HA 2026.10 über HACS → **Herunterladen**.
 >
 > **Deaktivierte Entitäten:** Der Max. Entladestrom (`number.solakon_one_maximaler_entladestrom`) ist dort **standardmäßig deaktiviert**, ab Version 2.0.0 auf neuen Installationen auch Modus fernsteuern, Fernsteuerung Leistung, Fernsteuerung Zeitüberschreitung und Fernsteuerung Restzeit. Ohne sie kann die Integration nicht regeln. Das Einrichtungsformular erkennt das und aktiviert sie beim Absenden (Ankreuzfeld *Deaktivierte Entitäten aktivieren*, siehe [Einrichtung](#einrichtung)).
 >
