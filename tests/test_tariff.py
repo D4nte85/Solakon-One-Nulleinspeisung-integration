@@ -14,9 +14,9 @@ schema = importlib.import_module(h.PKG + ".schema")
 T0 = 1_800_000_000.0
 
 
-def _assess(t=None, enabled=True, suppressed=False, cheap_setting=10.0, exp_setting=25.0, **kw):
+def _assess(t=None, enabled=True, suppressed=False, cheap_setting=10.0, exp_setting=25.0, pv_only=False, **kw):
     cs = schema.cycle_settings(const.SETTINGS_DEFAULTS)._replace(
-        tariff_enabled=enabled, tariff_cheap=cheap_setting, tariff_exp=exp_setting, pv_forecast_threshold=10.0)
+        tariff_enabled=enabled, tariff_cheap=cheap_setting, tariff_exp=exp_setting, pv_forecast_threshold=10.0, pv_only=pv_only)
     t = t or tariff.Tariff()
     t.forecast(10.0 if suppressed else None, cs)
     args = dict(price=30.0, unit="ct/kwh", price_warning=None, cheap_entity=None, exp_entity=None, now=T0)
@@ -124,3 +124,22 @@ def test_unterbrechung_setzt_verdacht_zurueck():
     _assess(t, price=0.25, unit="")
     _assess(t, now=T0 + 5, price=None)
     assert t.unit_suspect_since == 0.0
+
+
+@pytest.mark.parametrize("kw, above_exp", [
+    (dict(price=24.9), False),
+    (dict(price=25.0), True),
+    (dict(price=None), False),
+    (dict(price=30.0, enabled=False), False),
+    (dict(price=30.0, suppressed=True), False),
+])
+def test_teurer_preis_nur_bei_wirksamem_tarif(kw, above_exp):
+    assert _assess(**kw).above_exp is above_exp
+
+
+@pytest.mark.parametrize("price", [5.0, 12.0, 30.0, None])
+def test_nur_pv_direktnutzung_ohne_tarifsperre(price):
+    s = _assess(price=price, pv_only=True)
+    assert s.allows_discharge
+    assert not s.discharge_locked(False, False)
+    assert s.below_cheap is (price == 5.0)

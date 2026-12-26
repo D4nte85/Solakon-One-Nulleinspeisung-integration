@@ -1,0 +1,39 @@
+titel: Nur PV-Direktnutzung beendet den laufenden Zyklus und hält die Instanz in Zone 2; bei Preis ab der Teuer-Schwelle darf sie entladen
+bezug: 2026-12-26-pv-direktnutzung-design
+# Instanz a: Schalter an, SOC 80 % über der Zone-1-Schwelle 50 %, laufender Zyklus mit 500 W, PV 200 W, Reserve 50 W.
+# Schritt 1: Fall PV beendet den Zyklus, Entladestrom 0 A, Ausgangsleistung höchstens 150 W.
+# Schritt 2: mittlerer Preis, die Tarifsperre hält Zone 2 nicht an. Schritt 3: teurer Preis, Fall A startet Zone 1.
+# Schritt 4: wieder mittlerer Preis, Fall PV beendet den Zyklus.
+netz: 300
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true, pv_only_enabled: true, zone1_limit: 50, zone3_limit: 20, pv_reserve: 50,
+               tariff_enabled: true, tariff_price_sensor: sensor.preis, tariff_cheap_threshold: 10, tariff_exp_threshold: 25}
+    flags: {cycle_active: true}
+    sensoren: {soc: 80, solar: 200, modus: "1", leistung: 500, ist: 500}
+sensoren:
+  sensor.preis: {wert: 20, einheit: ct/kWh}
+schritte:
+  - nach: 0
+  - nach: 30
+  - nach: 30
+    setzen: {sensor.preis: 30}
+  - nach: 30
+    setzen: {sensor.preis: 20}
+erwartet:
+  - schritt: 1
+    instanz: a
+    zustand: {active_fall: PV, cycle_active: false, discharge_locked: false}
+  - schritt: 1
+    aufruf: {entity: a.entladestrom, wert: 0}
+  - schritt: 2
+    instanz: a
+    zustand: {active_fall: PV, cycle_active: false, resting: false, display.operating_state: pv_direct}
+  - schritt: 2
+    kein_aufruf: {entity: a.leistung, wert_min: 151}
+  - schritt: 3
+    instanz: a
+    zustand: {active_fall: A, cycle_active: true, display.operating_state: battery_supply}
+  - schritt: 4
+    instanz: a
+    zustand: {active_fall: PV, cycle_active: false, display.operating_state: pv_direct}

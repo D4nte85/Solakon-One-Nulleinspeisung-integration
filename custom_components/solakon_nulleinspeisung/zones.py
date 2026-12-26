@@ -180,7 +180,7 @@ class ForecastFlags:
 def forecast_flags(cs: CycleSettings, feature: dict[str, float | None], solar: float, soc: float) -> ForecastFlags:
     """Prognoselage aus den Prognosewerten in `feature` und den Schwellen aus `cs`.
 
-    Ein fehlender Wert (None) setzt sein Flag nicht.
+    Ein fehlender Wert (None) setzt sein Flag nicht, Nur PV-Direktnutzung die Nacht-Forcierung nie.
     """
     surplus_forecast, surplus_lock = feature["surplus_forecast"], feature["surplus_lock"]
     zone1_force = feature["zone1_force"]
@@ -201,7 +201,7 @@ def forecast_flags(cs: CycleSettings, feature: dict[str, float | None], solar: f
 
     # Zone-1-Nacht-Forcierung: erlaubt Entladung unter das normale
     # Zone-1-Limit, wenn der morgige PV-Ertrag die Nacht ohnehin wieder auffüllt.
-    zone1_forced = zone1_force is not None and (
+    zone1_forced = zone1_force is not None and not cs.pv_only and (
         zone1_force >= cs.zone1_force_threshold
         and solar < cs.pv_reserve         # "gerade dunkel", ohne Nacht-Hysterese
         and soc > cs.zone1_force_min_soc  # eigener Floor, unabhängig von zone3_limit (Exit-Schwelle)
@@ -314,15 +314,22 @@ class Night:
         return is_night
 
 
+def held_in_zone2(inp: ZoneInputs) -> bool:
+    """Nur PV-Direktnutzung hält die Instanz in Zone 2: eingeschaltet und kein Preis ab der Teuer-Schwelle."""
+    return inp.cs.pv_only and not inp.tariff.above_exp
+
+
 def decide(inp: ZoneInputs) -> FallDecision | None:
     """Prüft alle Falls in Reihenfolge; der erste Treffer gewinnt, sonst None.
 
     Während des Aufladens sind Surplus gesperrt, bei Batterievorrang auch A und E;
-    G und GT starten nur mit zugeschalteter Ladequelle.
+    G und GT starten nur mit zugeschalteter Ladequelle. In Zone 2 gehalten, reicht Zone 2
+    bis 100 % SOC.
     """
     soc = inp.soc
     mode = inp.mode
-    zone1 = inp.cs.zone1_limit
+    held = held_in_zone2(inp)
+    zone1 = 100 if held else inp.cs.zone1_limit
     zone3 = inp.cs.zone3_limit
     charging = inp.charging_to_target
     battery_lock = charging and inp.cs.battery_priority
@@ -402,6 +409,13 @@ def decide(inp: ZoneInputs) -> FallDecision | None:
             flags=FlagUpdate(surplus_active=False),
             output=0, **_rest(inp),
         ), "act_fall_c")
+
+    # ── Fall PV: Nur PV-Direktnutzung beendet den Zyklus ─────────────────────
+    # Modus und Ausgangsleistung bleiben; Entladestrom und PV-Deckel der Zone 2 gelten im selben Regelzyklus.
+    if held and inp.cycle_active and not inp.surplus_active and not session:
+        return FallDecision("PV", Transition(
+            reset_integral=True, flags=FlagUpdate(cycle_active=False),
+        ), "act_fall_pv", {"soc": soc})
 
     # ── Fall D: Recovery ─────────────────────────────────────────────────────
     # Tarifsperre und Batterievorrang blockieren Recovery für normalen Discharge (Recovery einer Lade-Session bleibt erlaubt)

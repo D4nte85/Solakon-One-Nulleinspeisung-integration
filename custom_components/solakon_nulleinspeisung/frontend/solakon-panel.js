@@ -7,8 +7,9 @@ const DOMAIN = "solakon_nulleinspeisung";
 // Text für den Einsatz in HTML maskieren.
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-// Bedingung eines `dimIf`: `key` (Wahrheitswert) oder `key=wert` (Auswahlwert); liefert [Schlüssel, Prüfung].
+// Bedingung eines `dimIf`: `key` (Wahrheitswert), `!key` (verneint) oder `key=wert` (Auswahlwert); liefert [Schlüssel, Prüfung].
 const dimRule = (dimIf) => {
+  if (dimIf.startsWith("!")) return [dimIf.slice(1), (v) => !v];
   const [key, want] = dimIf.split("=");
   return [key, want === undefined ? (v) => !!v : (v) => v === want];
 };
@@ -142,6 +143,7 @@ const TAB_LAYOUT = {
       {
         tk: "zones_soc", icon: "🔋", color: "#0891b2",
         fields: [
+          { k: "pv_only_enabled", t: "bool" },
           { k: "zone1_limit", t: "num" },
           { k: "zone3_limit", t: "num" },
           { k: "pv_reserve",  t: "num" },
@@ -176,7 +178,7 @@ const TAB_LAYOUT = {
         fields: [
           ...sensorFeatureFields("zone1_force", "threshold"),
           { k: "zone1_force_min_soc",      t: "num" },
-        ],
+        ].map(f => ({ ...f, dimIf: "!pv_only_enabled" })),
       },
     ],
   },
@@ -1518,6 +1520,7 @@ ${this._textsMissing ? `
       [s.flag_pi          || "",         piOn],
       [s.flag_cycle       || "",         st.cycle_active],
       [s.flag_surplus     || "",        st.surplus_active],
+      [s.flag_pv_only     || "",        !!this._cfg.saved.pv_only_enabled],
       [sessionText[st.charge_session] ?? s.flag_charge ?? "", (st.charge_session ?? "none") !== "none"],
       [s.flag_night       || "",          st.is_night],
       [s.flag_pv_tariff   || "",      st.forecast_tariff_suppressed],

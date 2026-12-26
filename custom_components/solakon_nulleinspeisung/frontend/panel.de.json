@@ -25,11 +25,11 @@
     },
     "zones": {
       "summary": "SOC-Zonenlogik — Verhalten abhängig vom Batterieladestand",
-      "text": "Zone 0 (Überschuss, optional): SOC ≥ Export-Schwelle UND PV-Überschuss → Ausgangsleistung auf Hard-Limit-Z0. Entladestrom 2 A. PI-Integral eingefroren. Setzt immer auf einem aktiven Zone-1-Zyklus auf; beim Austritt wird die Zone aus dem SOC neu abgeleitet, in der Tarifsperre oder im Batterievorrang ruht die Regelung.\n\nZone 1 (aggressiv): SOC > Zone-1-Schwelle → hoher Entladestrom, Offset 1 (bei Dunkelheit optional Nacht-Offset). Läuft durch bis SOC ≤ Zone-3-Schwelle — kein Yo-Yo-Effekt.\n\nZone-1-Nacht-Forcierung (optional): startet Zone 1 bei Dunkelheit schon unter der Zone-1-Schwelle, wenn die PV-Vorhersage den Akku am nächsten Tag wieder füllt.\n\nZone 2 (schonend): Zone-3 < SOC ≤ Zone-1 → 0 A Entladestrom, dynamisches Ausgangsleistungs-Limit (min(Hard-Limit-Z1, max(0, PV − Reserve))), Offset 2.\n\nZone 3 (Sicherheitsstopp): SOC ≤ Zone-3-Schwelle → Ausgangsleistung 0 W, Ruhemodus (Standard Modus '0'). AC Laden bleibt trotzdem möglich.\n\nMulti-Instancing: Lädt eine andere Instanz derselben Netzgruppe (AC, Tarif oder Netz-Laden), gilt in Zone 1 das Ausgangsleistungs-Limit von Zone 2 — die Batterie entlädt nicht, PV wird weiter eingespeist. Eine Netzgruppe lädt oder entlädt, nie beides.\n\nZielladen: Beim Aufladen mit Hausvorrang gilt auch in Zone 1 das Ausgangsleistungs-Limit PV − PV-Ladereserve; mit Batterievorrang starten Zone 1 und Zone 2 nicht (Fall ZB)."
+      "text": "Zone 0 (Überschuss, optional): SOC ≥ Export-Schwelle UND PV-Überschuss → Ausgangsleistung auf Hard-Limit-Z0. Entladestrom 2 A. PI-Integral eingefroren. Setzt immer auf einem aktiven Zone-1-Zyklus auf; beim Austritt wird die Zone aus dem SOC neu abgeleitet, in der Tarifsperre oder im Batterievorrang ruht die Regelung.\n\nZone 1 (aggressiv): SOC > Zone-1-Schwelle → hoher Entladestrom, Offset 1 (bei Dunkelheit optional Nacht-Offset). Läuft durch bis SOC ≤ Zone-3-Schwelle — kein Yo-Yo-Effekt.\n\nZone-1-Nacht-Forcierung (optional): startet Zone 1 bei Dunkelheit schon unter der Zone-1-Schwelle, wenn die PV-Vorhersage den Akku am nächsten Tag wieder füllt.\n\nZone 2 (schonend): Zone-3 < SOC ≤ Zone-1 → 0 A Entladestrom, dynamisches Ausgangsleistungs-Limit (min(Hard-Limit-Z1, max(0, PV − Reserve))), Offset 2.\n\nZone 3 (Sicherheitsstopp): SOC ≤ Zone-3-Schwelle → Ausgangsleistung 0 W, Ruhemodus (Standard Modus '0'). AC Laden bleibt trotzdem möglich.\n\nMulti-Instancing: Lädt eine andere Instanz derselben Netzgruppe (AC, Tarif oder Netz-Laden), gilt in Zone 1 das Ausgangsleistungs-Limit von Zone 2 — die Batterie entlädt nicht, PV wird weiter eingespeist. Eine Netzgruppe lädt oder entlädt, nie beides.\n\nZielladen: Beim Aufladen mit Hausvorrang gilt auch in Zone 1 das Ausgangsleistungs-Limit PV − PV-Ladereserve; mit Batterievorrang starten Zone 1 und Zone 2 nicht (Fall ZB).\n\nNur PV-Direktnutzung (optional, etwa für den Winter): hält die Instanz in Zone 2 und beendet einen laufenden Zyklus (Fall PV). Zone 1 startet nur bei Preis ab der Teuer-Schwelle, die Nacht-Forcierung ist aus. Ist der Akku voll, wird die PV nur mit eingeschaltetem Surplus voll genutzt. In einer Netzgruppe bei allen Instanzen gleich setzen."
     },
     "surplus": {
       "summary": "Surplus — Zone 0 aktivieren",
-      "text": "Zone 0 speist bei vollem Akku den PV-Überschuss mit Hard-Limit-Z0 ein, statt ihn abzuregeln. Nach dem Aufladen des Zielladens hat sie die höchste Priorität und blockiert solange Tarif-Laden, Tarifsperre und AC Laden.\n\nZone 0 beginnt ab der SOC-Schwelle, sobald die PV den Verbrauch plus Hysterese übersteigt. Drosselt der Wechselrichter die PV bei vollem Akku auf 0 W, startet der PV-0-Eintritt Zone 0 auch bei PV = 0; gegen Pendeln ist er abgesichert. Zone 0 endet, wenn die PV unter den Verbrauch fällt oder der SOC unter die Schwelle minus SOC-Hysterese. Danach geht es je nach SOC in Zone 1 oder 2 weiter.\n\nOptional startet Zone 0 mit der PV-Vorhersage an ertragreichen Tagen schon vor vollem Akku, sobald die PV Hard-Limit-Z0 übersteigt. Die Austritts-Sperre hält Zone 0 bei kurzen Wolken, solange die Leistungs-Vorhersage hoch genug ist.\n\nDie SOC-Schwelle muss über der Zone-1-Schwelle liegen und sollte etwa 5 % unter der App-Ladeobergrenze stehen. Zone 3 beendet Zone 0 jederzeit, während des Aufladens im Zielladen ist sie gesperrt."
+      "text": "Zone 0 speist bei vollem Akku den PV-Überschuss mit Hard-Limit-Z0 ein, statt ihn abzuregeln. Nach dem Aufladen des Zielladens hat sie die höchste Priorität und blockiert solange Tarif-Laden, Tarifsperre und AC Laden.\n\nZone 0 beginnt ab der SOC-Schwelle, sobald die PV den Verbrauch plus Hysterese übersteigt. Drosselt der Wechselrichter die PV bei vollem Akku auf 0 W, startet der PV-0-Eintritt Zone 0 auch bei PV = 0; gegen Pendeln ist er abgesichert. Zone 0 endet, wenn die PV unter den Verbrauch fällt oder der SOC unter die Schwelle minus SOC-Hysterese. Danach geht es je nach SOC in Zone 1 oder 2 weiter. Mit „Nur PV-Direktnutzung“ geht es danach in Zone 2 weiter, außer bei Preis ab der Teuer-Schwelle.\n\nOptional startet Zone 0 mit der PV-Vorhersage an ertragreichen Tagen schon vor vollem Akku, sobald die PV Hard-Limit-Z0 übersteigt. Die Austritts-Sperre hält Zone 0 bei kurzen Wolken, solange die Leistungs-Vorhersage hoch genug ist.\n\nDie SOC-Schwelle muss über der Zone-1-Schwelle liegen und sollte etwa 5 % unter der App-Ladeobergrenze stehen. Zone 3 beendet Zone 0 jederzeit, während des Aufladens im Zielladen ist sie gesperrt."
     },
     "ac": {
       "summary": "AC Laden — Netz lädt die Batterie",
@@ -37,7 +37,7 @@
     },
     "tariff": {
       "summary": "Tarif-Arbitrage (Tibber, aWATTar …) — drei Preisstufen",
-      "text": "Die Tarifsteuerung richtet Laden und Entladen nach dem Strompreis aus (Preis-Sensor in ct/kWh):\nGünstig, unter der Günstig-Schwelle: Tarif-Laden lädt mit fester Leistung bis zum SOC-Ziel.\nMittel: Tarifsperre, Zone 1 und 2 entladen nicht.\nTeuer, ab der Teuer-Schwelle: normaler Betrieb.\n\nTarif-Laden endet am SOC-Ziel oder sobald kein günstiger Preis mehr gilt. An Tagen mit hoher PV-Prognose kann die Tarifsteuerung ganz ruhen. Zone 0 hat Vorrang; AC Laden und Tarif-Laden schließen sich gegenseitig aus. Bei mehreren Instanzen entladen die übrigen der Netzgruppe während des Tarif-Ladens nur PV. Im Zielladen startet Tarif-Laden nur als zugeschaltete Ladequelle."
+      "text": "Die Tarifsteuerung richtet Laden und Entladen nach dem Strompreis aus (Preis-Sensor in ct/kWh):\nGünstig, unter der Günstig-Schwelle: Tarif-Laden lädt mit fester Leistung bis zum SOC-Ziel.\nMittel: Tarifsperre, Zone 1 und 2 entladen nicht.\nTeuer, ab der Teuer-Schwelle: normaler Betrieb.\n\nTarif-Laden endet am SOC-Ziel oder sobald kein günstiger Preis mehr gilt. An Tagen mit hoher PV-Prognose kann die Tarifsteuerung ganz ruhen. Zone 0 hat Vorrang; AC Laden und Tarif-Laden schließen sich gegenseitig aus. Bei mehreren Instanzen entladen die übrigen der Netzgruppe während des Tarif-Ladens nur PV. Im Zielladen startet Tarif-Laden nur als zugeschaltete Ladequelle. Mit „Nur PV-Direktnutzung“ (Zonen-Tab) entfällt die Tarifsperre: Unter der Teuer-Schwelle geht die PV direkt ins Haus, ab ihr darf der Akku entladen."
     },
     "dynoff": {
       "summary": "Dynamic Offset — automatisch aus Netz-Volatilität berechnet",
@@ -49,7 +49,7 @@
     },
     "target": {
       "summary": "Zielladen — auf den Ziel-SOC laden, danach Entladepause",
-      "text": "Zielladen lädt die Batterie auf den Ziel-SOC und hält sie danach in der Entladepause, etwa zur Einlagerung über den Winter oder als Vorsorge vor Unwettern.\n\nAufladen: Die Batterie lädt über die zugeschalteten Ladequellen AC Laden, Tarif-Laden und Netz-Laden; Zone 0 ist gesperrt. Mit Hausvorrang deckt die PV zuerst das Haus, mit Batterievorrang geht die ganze PV in die Batterie. Netz-Laden lädt sofort aus dem Netz, ohne Preisbedingung.\n\nEntladepause: Am Ziel-SOC schaltet die Integration die Regelung ab, das Gerät gibt 0 W aus. Die Pause übersteht Neustarts und endet erst, wenn Zielladen ausgeschaltet oder „Regelung aktiv“ eingeschaltet wird.\n\nZiel-SOC, Netz-Ladeleistung, Zielladen und Netz-Laden gibt es auch als Entitäten für eigene Automationen."
+      "text": "Zielladen lädt die Batterie auf den Ziel-SOC und hält sie danach in der Entladepause, etwa zur Einlagerung über den Winter oder als Vorsorge vor Unwettern.\n\nAufladen: Die Batterie lädt über die zugeschalteten Ladequellen AC Laden, Tarif-Laden und Netz-Laden; Zone 0 ist gesperrt. Mit Hausvorrang deckt die PV zuerst das Haus, mit Batterievorrang geht die ganze PV in die Batterie. Netz-Laden lädt sofort aus dem Netz, ohne Preisbedingung.\n\nEntladepause: Am Ziel-SOC schaltet die Integration die Regelung ab, das Gerät gibt 0 W aus. Die Pause übersteht Neustarts und endet erst, wenn Zielladen ausgeschaltet oder „Regelung aktiv“ eingeschaltet wird.\n\nZiel-SOC, Netz-Ladeleistung, Zielladen und Netz-Laden gibt es auch als Entitäten für eigene Automationen. „Nur PV-Direktnutzung“ bleibt vom Zielladen unberührt und gilt danach weiter."
     },
     "entities": {
       "summary": "Entitäten — alle optionalen Sensor-Zuweisungen dieser Instanz an einer Stelle",
@@ -114,9 +114,13 @@
       "l": "Zielwert-Toleranz (W)",
       "d": "Abweichung zwischen actual_power und Sollwert in Watt, ab der der Zielwert als erreicht gilt und die Wartezeit endet. Typisch: 2–5 W."
     },
+    "pv_only_enabled": {
+      "l": "Nur PV-Direktnutzung",
+      "d": "Hält die Instanz in Zone 2: Der Akku entlädt nicht ins Haus, die PV wird bis PV − PV-Ladereserve direkt genutzt. Nur bei Preis ab der Teuer-Schwelle (Tarif) gilt die Zone-1-Schwelle. Standard aus — auch als Schalter-Entität."
+    },
     "zone1_limit": {
       "l": "Zone 1 SOC-Schwelle (%)",
-      "d": "SOC überschreitet diesen Wert → Zone 1 startet. Zone 1 läuft durch bis SOC ≤ Zone-3-Schwelle — kein Yo-Yo-Effekt. Auch nachts aktiv."
+      "d": "SOC überschreitet diesen Wert → Zone 1 startet. Zone 1 läuft durch bis SOC ≤ Zone-3-Schwelle — kein Yo-Yo-Effekt. Auch nachts aktiv. Mit „Nur PV-Direktnutzung“ nur bei Preis ab der Teuer-Schwelle wirksam."
     },
     "zone3_limit": {
       "l": "Zone 3 SOC-Schwelle (%)",
@@ -231,7 +235,7 @@
     },
     "tariff_enabled": {
       "l": "Tarif-Steuerung aktivieren",
-      "d": "Günstig (< Günstig-Schwelle): Tarif-Laden. Unterhalb der Teuer-Schwelle (günstig und mittel): Tarifsperre — Zone 1 und Zone 2 gesperrt. Teuer (≥ Teuer-Schwelle): normale SOC-Logik. Wird blockiert solange Surplus (Zone 0) aktiv ist. Unabhängig vom AC-Laden-Modul."
+      "d": "Günstig (< Günstig-Schwelle): Tarif-Laden. Unterhalb der Teuer-Schwelle (günstig und mittel): Tarifsperre — Zone 1 und Zone 2 gesperrt. Teuer (≥ Teuer-Schwelle): normale SOC-Logik. Wird blockiert solange Surplus (Zone 0) aktiv ist. Unabhängig vom AC-Laden-Modul. Mit „Nur PV-Direktnutzung“ ohne Tarifsperre."
     },
     "tariff_price_sensor": {
       "l": "Preis-Sensor (optional lokal)",
@@ -288,7 +292,7 @@
     },
     "zone1_force_enabled": {
       "l": "Nacht-Forcierung aktivieren",
-      "d": "Erlaubt den Zone-1-Zyklus auch unter der normalen Zone-1-Schwelle, wenn der PV-Ertrag des Zieltags den Akku wieder auffüllt. Nur der Eintritt wird vorgezogen; der Austritt läuft unverändert über die Zone-3-Schwelle. Gilt nur, solange es dunkel ist (PV < PV-Reserve) und der SOC über dem eigenen Mindest-SOC (unten) liegt."
+      "d": "Erlaubt den Zone-1-Zyklus auch unter der normalen Zone-1-Schwelle, wenn der PV-Ertrag des Zieltags den Akku wieder auffüllt. Nur der Eintritt wird vorgezogen; der Austritt läuft unverändert über die Zone-3-Schwelle. Gilt nur, solange es dunkel ist (PV < PV-Reserve) und der SOC über dem eigenen Mindest-SOC (unten) liegt. Aus, solange „Nur PV-Direktnutzung“ eingeschaltet ist."
     },
     "zone1_force_sensor": {
       "l": "PV-Vorhersage morgen (optional lokal)",
@@ -442,6 +446,7 @@
     "flag_pi":           "PI-Regler",
     "flag_cycle":        "Zyklus",
     "flag_surplus":      "Surplus",
+    "flag_pv_only":      "Nur PV",
     "flag_charge":       "Laden",
     "flag_ac":           "AC-Laden",
     "flag_tariff":       "Tarif-Laden",
@@ -475,7 +480,7 @@
     "pi_desc":    "Setzt den I-Anteil des PI-Reglers manuell auf 0 zurück. Nützlich nach einem manuellen Eingriff.",
     "reset_btn":  "🔄 Integral zurücksetzen",
     "zone_hdr":   "🔁 Zone manuell setzen",
-    "zone_desc":  "Schaltet den Zyklus manuell um und setzt das Integral zurück, ohne Moduswechsel und ohne Timer-Toggle.",
+    "zone_desc":  "Schaltet den Zyklus manuell um und setzt das Integral zurück, ohne Moduswechsel und ohne Timer-Toggle. Mit „Nur PV-Direktnutzung“ endet Zone 1 im nächsten Regelzyklus, außer bei Preis ab der Teuer-Schwelle.",
     "zone_current":"Aktuell: ",
     "zone1_btn":  "⚡ Zone 1 aktivieren",
     "zone2_btn":  "🔋 Zone 2 aktivieren",

@@ -25,11 +25,11 @@
     },
     "zones": {
       "summary": "SOC Zone Logic — behaviour based on battery state of charge",
-      "text": "Zone 0 (surplus, optional): SOC ≥ export threshold AND PV surplus → output at Hard Limit Z0. Discharge current 2 A. PI integral frozen. Always sits on top of an active Zone-1 cycle; on exit the zone is re-derived from the SOC, during Tariff Lock or battery priority control rests.\n\nZone 1 (aggressive): SOC > zone-1 threshold → high discharge current, offset 1 (Night Offset while dark, optional). Runs through until SOC ≤ zone-3 threshold — no yo-yo effect.\n\nZone 1 night forcing (optional): starts Zone 1 while dark already below the zone-1 threshold if the PV forecast refills the battery the next day.\n\nZone 2 (conservative): zone-3 < SOC ≤ zone-1 → 0 A discharge current, dynamic output limit (min(Hard Limit Z1, max(0, PV − reserve))), offset 2.\n\nZone 3 (safety stop): SOC ≤ zone-3 threshold → output 0 W, rest mode (default mode '0'). AC charging remains possible.\n\nMulti-instance: while another instance of the same grid group charges (AC, tariff or grid charging), Zone 1 uses the Zone 2 output limit — the battery does not discharge, PV is still fed in. A grid group charges or discharges, never both.\n\nTarget charging: while charging with house priority, the output limit PV − PV reserve also applies in Zone 1; with battery priority Zone 1 and Zone 2 do not start (case ZB)."
+      "text": "Zone 0 (surplus, optional): SOC ≥ export threshold AND PV surplus → output at Hard Limit Z0. Discharge current 2 A. PI integral frozen. Always sits on top of an active Zone-1 cycle; on exit the zone is re-derived from the SOC, during Tariff Lock or battery priority control rests.\n\nZone 1 (aggressive): SOC > zone-1 threshold → high discharge current, offset 1 (Night Offset while dark, optional). Runs through until SOC ≤ zone-3 threshold — no yo-yo effect.\n\nZone 1 night forcing (optional): starts Zone 1 while dark already below the zone-1 threshold if the PV forecast refills the battery the next day.\n\nZone 2 (conservative): zone-3 < SOC ≤ zone-1 → 0 A discharge current, dynamic output limit (min(Hard Limit Z1, max(0, PV − reserve))), offset 2.\n\nZone 3 (safety stop): SOC ≤ zone-3 threshold → output 0 W, rest mode (default mode '0'). AC charging remains possible.\n\nMulti-instance: while another instance of the same grid group charges (AC, tariff or grid charging), Zone 1 uses the Zone 2 output limit — the battery does not discharge, PV is still fed in. A grid group charges or discharges, never both.\n\nTarget charging: while charging with house priority, the output limit PV − PV reserve also applies in Zone 1; with battery priority Zone 1 and Zone 2 do not start (case ZB).\n\nPV direct use only (optional, for example in winter): keeps the instance in Zone 2 and ends a running cycle (case PV). Zone 1 only starts at a price from the expensive threshold, Night Forcing is off. With a full battery, PV is only fully used with surplus switched on. In a grid group, set it the same for all instances."
     },
     "surplus": {
       "summary": "Surplus Feed-In — activating Zone 0",
-      "text": "Zone 0 feeds in the PV surplus at Hard Limit Z0 with a full battery instead of curtailing it. After charging to the target it has the highest priority and blocks tariff charging, Tariff Lock and AC charging meanwhile.\n\nZone 0 starts from the SOC threshold as soon as PV exceeds consumption plus hysteresis. If the inverter throttles PV to 0 W at a full battery, the PV=0 entry starts Zone 0 even at PV = 0; it is protected against toggling. Zone 0 ends when PV drops below consumption or the SOC drops below the threshold minus SOC hysteresis. Afterwards Zone 1 or 2 continues, depending on the SOC.\n\nOptionally, with the PV forecast Zone 0 starts on high-yield days before the battery is full, as soon as PV exceeds Hard Limit Z0. The exit lock keeps Zone 0 through short clouds while the power forecast is high enough.\n\nThe SOC threshold must be above the zone-1 threshold and should be about 5 % below the app charge limit. Zone 3 ends Zone 0 at any time; while charging to the target it is blocked."
+      "text": "Zone 0 feeds in the PV surplus at Hard Limit Z0 with a full battery instead of curtailing it. After charging to the target it has the highest priority and blocks tariff charging, Tariff Lock and AC charging meanwhile.\n\nZone 0 starts from the SOC threshold as soon as PV exceeds consumption plus hysteresis. If the inverter throttles PV to 0 W at a full battery, the PV=0 entry starts Zone 0 even at PV = 0; it is protected against toggling. Zone 0 ends when PV drops below consumption or the SOC drops below the threshold minus SOC hysteresis. Afterwards Zone 1 or 2 continues, depending on the SOC. With “PV direct use only” it then continues in Zone 2, except at a price from the expensive threshold.\n\nOptionally, with the PV forecast Zone 0 starts on high-yield days before the battery is full, as soon as PV exceeds Hard Limit Z0. The exit lock keeps Zone 0 through short clouds while the power forecast is high enough.\n\nThe SOC threshold must be above the zone-1 threshold and should be about 5 % below the app charge limit. Zone 3 ends Zone 0 at any time; while charging to the target it is blocked."
     },
     "ac": {
       "summary": "AC charge — grid charges the battery",
@@ -37,7 +37,7 @@
     },
     "tariff": {
       "summary": "Tariff Arbitrage (Tibber, aWATTar …) — three price tiers",
-      "text": "Tariff control aligns charging and discharging with the electricity price (price sensor in ct/kWh):\nCheap, below the cheap threshold: tariff charging charges at a fixed power up to the SOC target.\nMedium: Tariff Lock, zones 1 and 2 do not discharge.\nExpensive, from the expensive threshold: normal operation.\n\nTariff charging ends at the SOC target or as soon as no cheap price applies any more. On days with a high PV forecast, tariff control can rest entirely. Zone 0 has priority; AC charging and tariff charging exclude each other. With several instances, the others of the grid group only discharge PV during tariff charging. During target charging, tariff charging only starts as an enabled charging source."
+      "text": "Tariff control aligns charging and discharging with the electricity price (price sensor in ct/kWh):\nCheap, below the cheap threshold: tariff charging charges at a fixed power up to the SOC target.\nMedium: Tariff Lock, zones 1 and 2 do not discharge.\nExpensive, from the expensive threshold: normal operation.\n\nTariff charging ends at the SOC target or as soon as no cheap price applies any more. On days with a high PV forecast, tariff control can rest entirely. Zone 0 has priority; AC charging and tariff charging exclude each other. With several instances, the others of the grid group only discharge PV during tariff charging. During target charging, tariff charging only starts as an enabled charging source. With “PV direct use only” (Zones tab) there is no Tariff Lock: below the expensive threshold PV goes directly into the house, from the threshold on the battery may discharge."
     },
     "dynoff": {
       "summary": "Dynamic Offset — automatically calculated from grid volatility",
@@ -49,7 +49,7 @@
     },
     "target": {
       "summary": "Target charging — charge to the target SOC, then discharge pause",
-      "text": "Target charging charges the battery to the target SOC and then holds it in the discharge pause, e.g. for storage over the winter or as a precaution before storms.\n\nCharging: the battery charges via the enabled charging sources AC charging, tariff charging and grid charging; Zone 0 is blocked. With house priority PV covers the house first, with battery priority all PV goes into the battery. Grid charging charges from the grid immediately, without a price condition.\n\nDischarge pause: at the target SOC the integration switches regulation off, the device outputs 0 W. The pause survives restarts and only ends when target charging is switched off or “Control active” is switched on.\n\nTarget SOC, grid charge power, target charging and grid charging also exist as entities for your own automations."
+      "text": "Target charging charges the battery to the target SOC and then holds it in the discharge pause, e.g. for storage over the winter or as a precaution before storms.\n\nCharging: the battery charges via the enabled charging sources AC charging, tariff charging and grid charging; Zone 0 is blocked. With house priority PV covers the house first, with battery priority all PV goes into the battery. Grid charging charges from the grid immediately, without a price condition.\n\nDischarge pause: at the target SOC the integration switches regulation off, the device outputs 0 W. The pause survives restarts and only ends when target charging is switched off or “Control active” is switched on.\n\nTarget SOC, grid charge power, target charging and grid charging also exist as entities for your own automations. “PV direct use only” is not affected by target charging and still applies afterwards."
     },
     "entities": {
       "summary": "Entities — every optional sensor assignment for this instance in one place",
@@ -114,9 +114,13 @@
       "l": "Target Tolerance (W)",
       "d": "Deviation between actual_power and target in watts at which the target is considered reached and the wait ends. Typical: 2–5 W."
     },
+    "pv_only_enabled": {
+      "l": "PV direct use only",
+      "d": "Keeps the instance in Zone 2: the battery does not discharge into the house, PV is used directly up to PV − PV reserve. The Zone 1 threshold only applies at a price from the expensive threshold (tariff). Default off — also as a switch entity."
+    },
     "zone1_limit": {
       "l": "Zone 1 SOC Threshold (%)",
-      "d": "SOC exceeds this value → Zone 1 starts. Zone 1 runs through until SOC ≤ Zone 3 threshold — no yo-yo effect. Also active at night."
+      "d": "SOC exceeds this value → Zone 1 starts. Zone 1 runs through until SOC ≤ Zone 3 threshold — no yo-yo effect. Also active at night. With “PV direct use only” it only applies at a price from the expensive threshold."
     },
     "zone3_limit": {
       "l": "Zone 3 SOC Threshold (%)",
@@ -231,7 +235,7 @@
     },
     "tariff_enabled": {
       "l": "Enable Tariff Control",
-      "d": "Cheap (< cheap threshold): tariff charging. Below the expensive threshold (cheap and medium): Tariff Lock — Zone 1 and Zone 2 blocked. Expensive (≥ expensive threshold): normal SOC logic. Blocked while surplus feed-in (Zone 0) is active. Independent of the AC charging module."
+      "d": "Cheap (< cheap threshold): tariff charging. Below the expensive threshold (cheap and medium): Tariff Lock — Zone 1 and Zone 2 blocked. Expensive (≥ expensive threshold): normal SOC logic. Blocked while surplus feed-in (Zone 0) is active. Independent of the AC charging module. No Tariff Lock with “PV direct use only”."
     },
     "tariff_price_sensor": {
       "l": "Price Sensor (optional local)",
@@ -288,7 +292,7 @@
     },
     "zone1_force_enabled": {
       "l": "Enable Night Forcing",
-      "d": "Allows the Zone-1 discharge cycle to start even below the normal Zone-1 threshold when the target day's PV yield refills the battery. Only the entry is brought forward; the exit still runs through the Zone-3 threshold. Only applies while it is dark (PV < PV reserve) and SOC is above its own minimum SOC (below)."
+      "d": "Allows the Zone-1 discharge cycle to start even below the normal Zone-1 threshold when the target day's PV yield refills the battery. Only the entry is brought forward; the exit still runs through the Zone-3 threshold. Only applies while it is dark (PV < PV reserve) and SOC is above its own minimum SOC (below). Off while “PV direct use only” is switched on."
     },
     "zone1_force_sensor": {
       "l": "PV Forecast Tomorrow (optional local)",
@@ -442,6 +446,7 @@
     "flag_pi":           "PI Controller",
     "flag_cycle":        "Cycle",
     "flag_surplus":      "Surplus",
+    "flag_pv_only":      "PV only",
     "flag_charge":       "Charging",
     "flag_ac":           "AC Charge",
     "flag_tariff":       "Tariff Charge",
@@ -475,7 +480,7 @@
     "pi_desc":    "Manually resets the I-part of the PI controller to 0. Useful after a manual intervention.",
     "reset_btn":  "🔄 Reset Integral",
     "zone_hdr":   "🔁 Set Zone Manually",
-    "zone_desc":  "Manually switches the cycle and resets the integral, without a mode change or timer toggle.",
+    "zone_desc":  "Manually switches the cycle and resets the integral, without a mode change or timer toggle. With “PV direct use only”, Zone 1 ends in the next control cycle, except at a price from the expensive threshold.",
     "zone_current":"Current: ",
     "zone1_btn":  "⚡ Activate Zone 1",
     "zone2_btn":  "🔋 Activate Zone 2",

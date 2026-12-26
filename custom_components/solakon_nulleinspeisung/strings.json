@@ -148,7 +148,8 @@
           "ze": "Target charging: target SOC reached",
           "gn": "Grid charging: start",
           "hn": "Grid charging: end",
-          "zb": "Target charging: battery priority"
+          "zb": "Target charging: battery priority",
+          "pv": "PV direct use only: cycle ended"
         }
       },
       "mode_label": {
@@ -211,6 +212,9 @@
       },
       "target_grid_charge": {
         "name": "Grid charging"
+      },
+      "pv_only_enabled": {
+        "name": "PV direct use only"
       }
     },
     "number": {

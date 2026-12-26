@@ -20,9 +20,10 @@ class TariffState:
 
     `price` ist 0.0 ohne gültigen Preis. `below_exp` und `below_cheap` gelten nur bei
     wirksamem Tarif mit gültigem Preis; ohne sie beendet HT ein laufendes Tarif-Laden.
-    `suppressed`: Die PV-Prognose erreicht ihre Schwelle und setzt Tarif-Laden und
-    Tarifsperre aus. `price_warning` meldet den Preissensor ohne Zahl, `unit_warning`
-    den Verdacht auf €/kWh.
+    `above_exp`: wirksamer Tarif mit gültigem Preis ab der Teuer-Schwelle. Mit `pv_only`
+    (Nur PV-Direktnutzung) gilt keine Tarifsperre. `suppressed`: Die PV-Prognose erreicht
+    ihre Schwelle und setzt Tarif-Laden und Tarifsperre aus. `price_warning` meldet den
+    Preissensor ohne Zahl, `unit_warning` den Verdacht auf €/kWh.
     """
 
     price: float
@@ -30,6 +31,8 @@ class TariffState:
     exp: float
     below_exp: bool
     below_cheap: bool
+    above_exp: bool = False
+    pv_only: bool = False
     suppressed: bool = False
     price_warning: Msg | None = None
     unit_warning: Msg | None = None
@@ -41,12 +44,12 @@ class TariffState:
 
     @property
     def allows_discharge(self) -> bool:
-        """Start von Zone 1/2 (A, E) erlaubt: Preis nicht unter der Teuer-Schwelle."""
-        return not self.below_exp
+        """Start von Zone 1/2 (A, E) erlaubt: Preis nicht unter der Teuer-Schwelle oder Nur PV-Direktnutzung."""
+        return self.pv_only or not self.below_exp
 
     def discharge_locked(self, charging: bool, surplus: bool) -> bool:
-        """Tarifsperre für D, TM, die Rückkehr in Modus 1 und die Anzeige: Preis unter der Teuer-Schwelle, keine Lade-Session, kein Überschuss."""
-        return self.below_exp and not charging and not surplus
+        """Tarifsperre für D, TM, die Rückkehr in Modus 1 und die Anzeige: Start von Zone 1/2 nicht erlaubt, keine Lade-Session, kein Überschuss."""
+        return not self.allows_discharge and not charging and not surplus
 
 
 class Tariff:
@@ -85,6 +88,8 @@ class Tariff:
             price=value, cheap=cheap, exp=exp,
             below_exp=usable and value < exp,
             below_cheap=usable and value < cheap,
+            above_exp=usable and value >= exp,
+            pv_only=cs.pv_only,
             suppressed=suppressed,
             price_warning=price_warning,
             unit_warning=self._unit_warning(unit, value, cheap, now) if valid else None,

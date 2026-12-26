@@ -105,6 +105,7 @@ FALL_KEYS = [
     "g", "h", "i",
     "gt", "ht", "tm",
     "ze", "gn", "hn", "zb",
+    "pv",
 ]
 
 # Modus-Schlüssel des Betriebsmodus-Sensors.
@@ -206,6 +207,9 @@ S_ZONE1_FORCE_ENABLED   = "zone1_force_enabled"
 S_ZONE1_FORCE_SENSOR    = "zone1_force_sensor"
 S_ZONE1_FORCE_THRESHOLD = "zone1_force_threshold"
 S_ZONE1_FORCE_MIN_SOC   = "zone1_force_min_soc"
+
+# Nur PV-Direktnutzung: hält die Instanz in Zone 2, außer im Surplus und bei Preis ab der Teuer-Schwelle.
+S_PV_ONLY_ENABLED = "pv_only_enabled"
 
 S_NIGHT_ENABLED = "night_enabled"
 # Einschaltschwelle der Nacht = PV-Ladereserve + Hysterese.
@@ -325,6 +329,7 @@ SETTINGS_SCHEMA: dict[str, Field] = {
     S_STDDEV_WINDOW:     _int(60, AMOUNT, 30, 300, 10),
     S_STDDEV_TRIM_COUNT: _int(0, AMOUNT, 0, 10, 1),
 
+    S_PV_ONLY_ENABLED: _bool(),
     S_ZONE1_LIMIT:   _int(50, PERCENT, 0, 100, 1),
     S_ZONE3_LIMIT:   _int(20, PERCENT, 0, 100, 1),
     S_DISCHARGE_MAX: _int(40, CURRENT, 1, DEVICE_MAX_CURRENT, 1),

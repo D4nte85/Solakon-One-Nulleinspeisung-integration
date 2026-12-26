@@ -1,0 +1,28 @@
+titel: Nur PV-Direktnutzung lässt Surplus zu; nach dem Austritt geht es in Zone 2 weiter statt in die Entladung
+bezug: 2026-12-26-pv-direktnutzung-design
+# Instanz a: Schalter und Surplus an, SOC 97 % über der Export-Schwelle 95 %, PV 900 W, Netz 100 W.
+# Schritt 1: Fall 0A startet Surplus, die Zone-1-Schwelle blockiert die Regelung nicht.
+# Schritt 2: PV 50 W, Netz 300 W: Fall 0B, Zyklus aus trotz SOC über der Zone-1-Schwelle. Schritt 3: weiter Zone 2.
+netz: 100
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true, pv_only_enabled: true, zone1_limit: 50, zone3_limit: 20, pv_reserve: 50,
+               surplus_enabled: true, surplus_soc_threshold: 95}
+    sensoren: {soc: 97, solar: 900, modus: "1", leistung: 0, ist: 0}
+schritte:
+  - nach: 0
+  - nach: 30
+    setzen: {a.solar: 50, a.ist: 50, netz: 300}
+  - nach: 30
+erwartet:
+  - schritt: 1
+    instanz: a
+    zustand: {active_fall: 0A, surplus_active: true, last_error: ""}
+  - schritt: 2
+    instanz: a
+    zustand: {active_fall: 0B, surplus_active: false, cycle_active: false}
+  - schritt: 3
+    instanz: a
+    zustand: {cycle_active: false, display.zone: 2}
+  - schritt: 3
+    kein_aufruf: {entity: a.leistung, wert_min: 1}

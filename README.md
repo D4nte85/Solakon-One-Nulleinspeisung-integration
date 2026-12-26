@@ -91,7 +91,7 @@ Das Verhalten wird abhängig vom Batterie-Ladestand in vier Zonen eingeteilt:
 |------|-----------|-------|-------------------|-----------|----------------|
 | **Zone 0** | SOC ≥ Export-Schwelle UND PV-Überschuss | `'1'` | 2 A (Stabilitätspuffer) | Hard Limit Z0 | Optional. PI-Integral eingefroren. SOC- und PV-Hysterese verhindern Flackern. |
 | **Zone 1** | SOC > Zone-1-Schwelle | `'1'` | Konfigurierter Maximalwert | 0 W + Offset 1 (bei Dunkelheit optional Nacht-Offset) | Läuft bis Zone-3-Schwelle — kein Yo-Yo-Effekt. Auch nachts aktiv. Lädt eine andere Instanz derselben Netzgruppe, gilt das Ausgangsleistungs-Limit von Zone 2 ([Eine Energierichtung je Netzgruppe](#eine-energierichtung-je-netzgruppe)), ebenso beim Aufladen des [Zielladens](#-zielladen) mit Hausvorrang. |
-| **Zone 2** | Zone-3 < SOC ≤ Zone-1 | `'1'` | 0 A | 0 W + Offset 2 | Ausgangsleistungs-Limit: `min(Hard-Limit Z1, max(0, PV − Reserve))`. Optional: Nachtabschaltung. |
+| **Zone 2** | Zone-3 < SOC ≤ Zone-1 | `'1'` | 0 A | 0 W + Offset 2 | Ausgangsleistungs-Limit: `min(Hard-Limit Z1, max(0, PV − Reserve))`. Optional: Nachtabschaltung. Mit [Nur PV-Direktnutzung](#-zonen) auch über der Zone-1-Schwelle. |
 | **Zone 3** | SOC ≤ Zone-3-Schwelle | Ruhemodus (Standard `'0'`), außer AC Laden aktiv → `'3'` | Max. Entladestrom (Ruhe in Modus `'1'` und AC Laden: 0 A) | — | Ausgangsleistung 0 W. Vollständiger Batterieschutz. AC Laden bleibt möglich. |
 
 ### Optionale Module
@@ -106,6 +106,8 @@ Das Verhalten wird abhängig vom Batterie-Ladestand in vier Zonen eingeteilt:
 
 **🌙 Nachtabschaltung** — Unterdrückt in Zone 2 den Entladebetrieb unterhalb einer konfigurierbaren PV-Erzeugungsschwelle. Zone 1 und AC Laden laufen auch nachts weiter.
 
+**🔆 Nur PV-Direktnutzung** — Hält die Instanz in Zone 2: Der Akku entlädt nicht ins Haus, die PV wird bis PV − Reserve direkt genutzt und lädt mit dem Rest den Akku. Mit Tarif-Arbitrage darf der Akku bei teurem Preis entladen. Etwa für den Winter, siehe [Zonen](#-zonen).
+
 **🎯 Zielladen** — Lädt die Batterie über zuschaltbare Ladequellen (PV, AC Laden, Tarif-Laden, Netz-Laden) bis zum Ziel-SOC und schaltet danach die Regelung ab: Entladepause, bis Zielladen ausgeschaltet oder die Regelung wieder eingeschaltet wird. Für die Winterpause oder eine Unwetter-Vorsorge per Automation, siehe [Zielladen](#-zielladen).
 
 **Priorität und gegenseitige Blockierung der optionalen Module:**
@@ -117,7 +119,7 @@ Die Module werden in fest definierter Prioritätsreihenfolge ausgewertet — ein
 | 1 (höchste) | 🎯 Zielladen (Aufladen) | Surplus (0A); AC Laden (G) und Tarif-Laden (GT) ohne Zuschaltung; bei Batterievorrang Zone-1/2-Start (A, E) |
 | 2 | ☀️ Surplus | Tarif-Laden (GT), Tarifsperre (TM), AC Laden (G) |
 | 3 | 💹 Tarif-Laden (günstig) | AC Laden (via Modus `'3'`), Tarifsperre |
-| 4 | 💹 Tarifsperre (< Teuer) | Zone-1-Start (Fall A), Zone-1/2-Recovery (Fall D), Zone-2-Start (Fall E) |
+| 4 | 💹 Tarifsperre (< Teuer), nicht mit Nur PV-Direktnutzung | Zone-1-Start (Fall A), Zone-1/2-Recovery (Fall D), Zone-2-Start (Fall E) |
 | 5 | ⚡ AC Laden | Tarif-Laden (via Modus `'3'`), Tarifsperre |
 | 6 | 🌙 Nachtabschaltung | Zone-2-Start (Fall E) |
 | 7 (niedrigste) | Zone 1 / Zone 2 | — |
@@ -333,7 +335,8 @@ SOC-Zonenlogik mit allen Leistungs- und Offset-Parametern.
 
 | Parameter | Beschreibung | Empfehlung |
 |-----------|-------------|------------|
-| Zone 1 SOC-Schwelle (%) | SOC über diesem Wert → Zone 1 (aggressiv) | 40–60 |
+| Nur PV-Direktnutzung | Hält die Instanz in Zone 2, siehe unten — auch als Entität `switch.solakon_one_nur_pv_direktnutzung` | Aus |
+| Zone 1 SOC-Schwelle (%) | SOC über diesem Wert → Zone 1 (aggressiv). Mit Nur PV-Direktnutzung nur bei Preis ab der Teuer-Schwelle wirksam | 40–60 |
 | Zone 3 SOC-Schwelle (%) | SOC auf oder unter diesem Wert → Zone 3 (Stopp) | 15–25 |
 | Max. Entladestrom (A) | Entladestrom in Zone 1 und in der Ruhe in Modus `'0'` (Zone 2 = 0 A, Surplus = 2 A) | 25–40 |
 | Hard Limit Z0 — Surplus (W) | Ausgangsleistungs-Obergrenze in Zone 0 (Surplus). Typisch: gesetzliches Maximum (z. B. 800 W). Im Export-Limit-Abgleich „Hard-Limits“ gilt `max(Z0, Z1)` als Export-Limit. Höhere Werte als die Gerätegrenze des Solakon ONE (1200 W, `DEVICE_MAX_POWER`) werden beim Speichern abgewiesen — auch als Entität `number.solakon_one_zone_0_limit` | 800 |
@@ -345,6 +348,14 @@ SOC-Zonenlogik mit allen Leistungs- und Offset-Parametern.
 | Nacht-Offset aktivieren | Ersetzt im Zone-1-Zyklus bei Dunkelheit den Zone-1-Offset durch den Nacht-Offset | Aus |
 | Nacht-Offset Zone 1 (W) | Statischer Zielwert in Zone 1 bei Dunkelheit. Bei aktivem Dyn. Offset (Spalte Zone 1 Nacht) überschrieben | 0–30 |
 | PV-Ladereserve (W) | Ausgangsleistungs-Limit in Zone 2: `min(Hard-Limit Z1, max(0, PV − Reserve))`. Dient auch als Ausschaltschwelle der Nachtabschaltung und als Umschaltschwelle des Nacht-Offsets | 30–100 |
+
+**Nur PV-Direktnutzung (optional):** Hält die Instanz in Zone 2, unabhängig vom SOC über der Zone-3-Schwelle. Der Akku entlädt nicht ins Haus, das Haus bekommt höchstens `min(Hard-Limit Z1, max(0, PV − Reserve))`, der Rest der PV lädt den Akku. Die gespeicherten Einstellungen bleiben unverändert und gelten nach dem Ausschalten wieder.
+
+- **Laufender Zyklus:** endet im nächsten Regelzyklus (Fall PV), auch nach einem Neustart.
+- **Surplus:** läuft wie eingestellt und kann dabei bis zu 2 A aus dem Akku beisteuern. Bei vollem Akku drosselt das Gerät die PV; ohne Surplus bleibt dieser Teil ungenutzt.
+- **Tarif:** Tarif-Laden läuft wie eingestellt. Bei gültigem Preis ab der Teuer-Schwelle gelten Zone-1- und Zone-3-Schwelle, der Akku darf entladen. Darunter, ohne gültigen Preis und bei PV-Prognose-Unterdrückung bleibt es bei Zone 2; eine Tarifsperre gibt es nicht.
+- **Nacht-Forcierung:** ist aus. Zone 3, Nachtabschaltung und AC Laden gelten unverändert.
+- **Netzgruppe:** gilt je Instanz. In einer Netzgruppe bei allen Instanzen gleich setzen: Im Verteilungs-Modus „SOC-Umschaltung“ behält eine Instanz mit Schalter sonst die Zuteilung, weil ihr SOC kaum fällt, und die anderen liefern nichts.
 
 Ein positiver Offset von z. B. 30 W lässt den Regler auf 30 W Netzbezug regeln (Sicherheitspuffer gegen versehentliche Einspeisung). Ein negativer Wert lässt den Regler gezielt leicht einspeisen.
 
@@ -480,6 +491,8 @@ Optionale Tarif-Arbitrage für dynamische Stromtarife (Tibber, aWATTar …). **W
 
 Drei Preisstufen: **Günstig** (Preis < Günstig-Schwelle): Tarif-Laden mit fester Leistung bis SOC-Ziel — liegt der SOC am Ladeziel oder weniger als die SOC-Hysterese darunter, greift stattdessen die Tarifsperre. **Mittel** (Günstig ≤ Preis < Teuer): Tarifsperre — Zone 1 und Zone 2 gesperrt (Ausgangsleistung 0 W, Ruhemodus). Die Tarifsperre gilt für **beide** Stufen (günstig + mittel), also alles unterhalb der Teuer-Schwelle. Wenn der Preis die Teuer-Schwelle überschreitet, wird der Betrieb automatisch wiederhergestellt. **Teuer** (Preis ≥ Teuer-Schwelle): normale SOC-Logik, keine Einschränkung.
 
+Mit [Nur PV-Direktnutzung](#-zonen) entfällt die Tarifsperre: Unterhalb der Teuer-Schwelle bleibt die Instanz in Zone 2 und die PV geht direkt ins Haus, ab der Teuer-Schwelle darf der Akku entladen. Tarif-Laden läuft wie eingestellt.
+
 Im Multi-Instancing-Betrieb läuft das Tarif-Laden immer durch. Die übrigen Instanzen derselben Netzgruppe speisen währenddessen in Zone 1 nur Solarstrom ein, ihre Batterie entlädt nicht — siehe [Eine Energierichtung je Netzgruppe](#eine-energierichtung-je-netzgruppe).
 
 | Parameter | Beschreibung | Empfehlung |
@@ -568,7 +581,7 @@ Lädt die Batterie bis zum **Ziel-SOC** und schaltet danach die Regelung ab. Zwe
 - **Aufladen** (Zielladen an, Regelung an, SOC < Ziel-SOC): Die Batterie lädt über die zugeschalteten Ladequellen. Surplus (Zone 0) ist gesperrt, ein laufendes Surplus endet sofort. AC Laden und Tarif-Laden starten nur, wenn sie hier zugeschaltet **und** in ihrem eigenen Tab eingeschaltet sind; eine laufende Session ohne Zuschaltung endet.
 - **Entladepause** (Zielladen an, Regelung aus): Bei SOC ≥ Ziel-SOC schaltet Fall ZE die Regelung über denselben Pfad ab wie der Schalter „Regelung aktiv“ — Ausgangsleistung 0 W, Entladestrom 40 A, Modus `'0'`. Das Gerät gibt im Standardzustand 0 W aus. Die Regelung von Hand während des Aufladens auszuschalten zieht die Entladepause vor.
 
-**Kopplung der Schalter:** Zielladen an schaltet die Regelung ein. Zielladen aus schaltet die Regelung ein und Netz-Laden aus — auch während des Aufladens. Regelung an während der Entladepause schaltet Zielladen und Netz-Laden aus. Beides stellt den normalen Betrieb her.
+**Kopplung der Schalter:** Zielladen an schaltet die Regelung ein. Zielladen aus schaltet die Regelung ein und Netz-Laden aus — auch während des Aufladens. Regelung an während der Entladepause schaltet Zielladen und Netz-Laden aus. Beides stellt den normalen Betrieb her. [Nur PV-Direktnutzung](#-zonen) ist nicht gekoppelt: Der Schalterstand bleibt und gilt nach dem Zielladen weiter.
 
 **PV beim Aufladen:** Mit **Hausvorrang** (Standard) laufen Zone 1 und Zone 2 weiter, die Ausgangsleistung ist aber auch mit Zyklus auf `min(Hard-Limit Z1, max(0, PV − Reserve))` gedeckelt; die Batterie lädt nur die PV über dem Hausverbrauch. Mit **Batterievorrang** setzt Fall ZB Ausgangsleistung 0 W im Ruhemodus, die ganze PV geht in die Batterie und das Haus bezieht vom Netz; Zone-1- und Zone-2-Start (A, E) sind gesperrt.
 
@@ -601,7 +614,7 @@ Manuelle Eingriffe in den laufenden Regelzustand. „Integral zurücksetzen“ e
 | Zone 2 aktivieren | Setzt `cycle_active = false` → batterieschonender Betrieb, 0 A Entladestrom, dynamisches Ausgangsleistungs-Limit. Integral wird zurückgesetzt. |
 | Ruhezustand in Modus 1 (Schalter, Standard aus) | Die Regelung ruht in Modus `'1'` mit 0 W statt in Modus `'0'`, siehe Hinweis 15. **Nicht empfohlener Hack** — das Gerät verlässt die Fernsteuerung nur noch bei ausgeschalteter Regelung. |
 
-Der Zonenwechsel ist ein Eingriff in den internen Zustand, kein dauerhafter Modus — der nächste Regelzyklus bewertet die Zonenbedingungen normal weiter und kann ihn sofort wieder überschreiben.
+Der Zonenwechsel ist ein Eingriff in den internen Zustand, kein dauerhafter Modus — der nächste Regelzyklus bewertet die Zonenbedingungen normal weiter und kann ihn sofort wieder überschreiben. Mit [Nur PV-Direktnutzung](#-zonen) endet Zone 1 im nächsten Regelzyklus (Fall PV), außer bei Preis ab der Teuer-Schwelle.
 
 ---
 
@@ -617,13 +630,14 @@ Die Regellogik arbeitet mit einer geordneten Liste von Falls. Die Reihenfolge is
 | **A** — Zone 1 Start | (SOC > Zone-1-Schwelle **ODER** Nacht-Forcierung aktiv) UND `cycle_active = False` UND keine Lade-Session UND kein aktiver Tarif-Block (gültiger Preis < Teuer) UND kein Aufladen mit Batterievorrang | `cycle_active → True`. Integral = 0. Timer-Toggle. Modus → `'1'`. |
 | **B** — Zone 3 Stop | SOC ≤ Zone-3-Schwelle UND `cycle_active = True` UND keine Lade-Session | `cycle_active → False`. Integral = 0. Ausgangsleistung → 0 W. Timer-Toggle. Ruhemodus (Standard `'0'`, siehe Hinweis 15). |
 | **C** — Zone 3 Absicherung | SOC ≤ Zone-3-Schwelle UND `cycle_active = False` UND nicht im Ruhezustand UND keine Lade-Session | Ausgangsleistung → 0 W. Timer-Toggle. Ruhemodus. Kein Integral-Reset. |
+| **PV** — Nur PV-Direktnutzung | Nur PV-Direktnutzung an UND kein gültiger Preis ≥ Teuer-Schwelle UND `cycle_active = True` UND kein Überschuss UND keine Lade-Session | `cycle_active → False`. Integral = 0. Modus und Ausgangsleistung bleiben; im selben Regelzyklus gelten Entladestrom 0 A und das Ausgangsleistungs-Limit von Zone 2. |
 | **D** — Recovery | `(cycle_active = True ODER Lade-Session mit geltendem Ladegrund)` UND (Modus ∉ `{'1','3'}` ODER im Ruhezustand) UND (SOC > Zone-3-Schwelle **ODER** Lade-Session mit geltendem Ladegrund) UND keine **Tarifsperre** (Preis < Teuer-Schwelle; greift nicht bei einer Lade-Session oder `surplus_active`) UND ohne Lade-Session kein Aufladen mit Batterievorrang | Timer-Toggle. Modus → `'3'` (wenn eine Lade-Session mit geltendem Ladegrund läuft) sonst `'1'`. Kein Integral-Reset. Als *geltender Ladegrund* zählt AC-Laden bei eingeschalteter AC-Option, Tarif-Laden bei ausgewiesenem Günstig-Preis und Netz-Laden bei eingeschaltetem Netz-Laden während des Aufladens — sonst räumt HT bzw. H die Session im selben Regelzyklus, und Recovery würde die Lade-Session davor noch einmal anwerfen. |
 | **GN** — Netz-Laden Start | Aufladen des Zielladens UND Netz-Laden an UND keine Lade-Session UND kein Überschuss aktiv UND Modus ≠ `'3'` | Lade-Session → Netz-Laden. Timer-Toggle. Ausgangsleistung → Netz-Ladeleistung. Modus → `'3'`. |
 | **HN** — Netz-Laden Ende | Lade-Session = Netz-Laden UND (kein Aufladen des Zielladens ODER Netz-Laden aus); am Ziel-SOC greift vorher Fall ZE | Lade-Session → keine. Integral = 0. Ausgangsleistung 0 W. Timer-Toggle. Zone 1 → `'1'` / Zone 2 → Ruhemodus; in der Tarifsperre oder im Batterievorrang `cycle_active → False` und Ruhemodus, auch mit Zyklus. |
 | **GT** — Tarif-Laden Start | Tarif aktiv UND keine PV-Prognose-Unterdrückung UND Preis gültig UND Preis < Günstig-Schwelle UND SOC < Tarif-SOC-Ziel − SOC-Hysterese UND keine Lade-Session UND kein Überschuss aktiv UND Modus ≠ `'3'` UND (kein Aufladen des Zielladens ODER Tarif-Laden als Ladequelle zugeschaltet) | Lade-Session → Tarif-Laden. Timer-Toggle. Ausgangsleistung → Tarif-Ladeleistung. Modus → `'3'`. |
 | **HT** — Tarif-Laden Ende | Lade-Session = Tarif-Laden UND (**kein Günstig-Preis ausgewiesen** ODER SOC ≥ Tarif-SOC-Ziel ODER Aufladen des Zielladens ohne Tarif-Laden als Ladequelle) — der Ausweis fehlt bei Preis ≥ Günstig-Schwelle, abgeschalteter Tarif-Option, PV-Prognose-Unterdrückung und unlesbarem Preissensor | Lade-Session → keine. Integral = 0. Ausgangsleistung 0 W. Timer-Toggle. Zone 1 → `'1'` / Zone 2 → Ruhemodus; in der Tarifsperre oder im Batterievorrang `cycle_active → False` und Ruhemodus, auch mit Zyklus. |
 | **ZB** — Batterievorrang | Aufladen des Zielladens mit Batterievorrang UND keine Lade-Session UND Modus = `'1'` UND nicht im Ruhezustand | Integral = 0. `cycle_active → False`. Ausgangsleistung → 0 W. Timer-Toggle. Ruhemodus. Die ganze PV lädt die Batterie. |
-| **TM** — Tarifsperre | Tarif aktiv UND keine PV-Prognose-Unterdrückung UND Preis gültig UND Preis < Teuer-Schwelle UND keine Lade-Session UND kein Überschuss UND Modus = `'1'` UND nicht im Ruhezustand | Integral = 0. `cycle_active → False`. Ausgangsleistung → 0 W. Timer-Toggle. Ruhemodus. Sperrt Zone 1 und Zone 2 (greift für günstig + mittel, d.h. alles unter Teuer-Schwelle). |
+| **TM** — Tarifsperre | Tarif aktiv UND Nur PV-Direktnutzung aus UND keine PV-Prognose-Unterdrückung UND Preis gültig UND Preis < Teuer-Schwelle UND keine Lade-Session UND kein Überschuss UND Modus = `'1'` UND nicht im Ruhezustand | Integral = 0. `cycle_active → False`. Ausgangsleistung → 0 W. Timer-Toggle. Ruhemodus. Sperrt Zone 1 und Zone 2 (greift für günstig + mittel, d.h. alles unter Teuer-Schwelle). |
 | **G** — AC Laden Start | AC aktiv UND keine Lade-Session aktiv UND kein Überschuss aktiv UND (kein Aufladen des Zielladens ODER AC Laden als Ladequelle zugeschaltet) UND SOC < Ladeziel UND **Modus ≠ `'3'`** UND (Grid + ΣOutput_entladend) < min(ac_offset, 0) − Hysterese | Lade-Session → AC-Laden. Timer-Toggle. Ausgangsleistung → 0 W. Modus → `'3'`. |
 | **H** — AC Laden Ende | Modus = `'3'` UND Lade-Session = AC-Laden UND (**AC-Option AUS** ODER Aufladen des Zielladens ohne AC Laden als Ladequelle ODER SOC ≥ Ladeziel ODER (Grid ≥ ac_offset + Hysterese UND eigene Ist-Leistung = 0 W)) | Lade-Session → keine. Integral = 0. Ausgangsleistung 0 W. Timer-Toggle. Zone 1 → `'1'` / Zone 2 → Ruhemodus; in der Tarifsperre oder im Batterievorrang `cycle_active → False` und Ruhemodus, auch mit Zyklus. |
 | **I** — Safety | Modus und Lade-Session widersprechen sich, in einer von zwei Richtungen: **(a)** Modus = `'3'` UND keine Lade-Session (AC, Tarif, Netz); **(b)** eine Lade-Session läuft, aber Modus ≠ `'3'` | **(a)** Integral = 0. Ausgangsleistung → 0 W. Zone 1 → Timer-Toggle + `'1'` / Zone 2 → Timer-Toggle + Ruhemodus. **(b)** Integral = 0. Die Lade-Session endet, Modus bleibt unangetastet, kein Timer-Toggle. In beiden Richtungen gilt: In der Tarifsperre oder im Batterievorrang `cycle_active → False`, Ausgangsleistung → 0 W und Ruhezustand. |
@@ -631,6 +645,8 @@ Die Regellogik arbeitet mit einer geordneten Liste von Falls. Die Reihenfolge is
 | **F** — Nachtabschaltung | Nacht aktiv UND `cycle_active = False` UND nicht im Ruhezustand UND keine Lade-Session | Integral = 0. Ausgangsleistung → 0 W. Timer-Toggle. Ruhemodus. |
 
 > **Eine Tarifsperre für A, D, E und TM:** Fall TM, die Eintritts-Blockade der Falls A und E und die Sperre von Fall D prüfen dieselbe **Tarifsperre** — jeder Preis unter der Teuer-Schwelle, also günstig **und** mittel, solange keine PV-Prognose-Unterdrückung greift. Eine laufende Lade-Session (AC, Tarif oder Netz) und aktiver Surplus heben sie auf; so lässt Recovery die Lade-Session von Fall GT zu.
+
+> **Nur PV-Direktnutzung:** Eingeschaltet gilt ohne Preis ab der Teuer-Schwelle in den Falls 0B, A und E eine Zone-1-Schwelle von 100 %. Die Tarifsperre und die Nacht-Forcierung entfallen mit dem Schalter immer.
 
 > **Lade-Session** heißt hier AC-Laden, Tarif-Laden oder Netz-Laden. Es läuft höchstens eine; ihre Art steht im Sensor `sensor.solakon_one_lade_session` (`ac_charge`, `tariff_charge`, `grid_charge`, ohne Lade-Session `none`).
 
@@ -640,6 +656,7 @@ Die Regellogik arbeitet mit einer geordneten Liste von Falls. Die Reihenfolge is
 - Fall ZE steht vor allen anderen: Am Ziel-SOC endet das Aufladen in jedem Zustand, auch aus einer Lade-Session oder aus Surplus.
 - Falls GN/HN stehen vor GT/HT: Ist Netz-Laden eingeschaltet, lädt die Instanz mit der Netz-Ladeleistung, auch wenn gleichzeitig ein günstiger Preis Tarif-Laden mit der Tarif-Ladeleistung starten würde. Endet Netz-Laden bei noch günstigem Preis, startet GT im nächsten Regelzyklus.
 - Fall ZB steht direkt vor TM und hat dieselbe Mechanik. Fall A und E sind bei Batterievorrang gesperrt — sonst würde A einen Zyklus starten, den ZB im nächsten Regelzyklus wieder beendet.
+- Fall PV steht hinter B und C, damit Zone 3 Vorrang behält, und vor D, damit Recovery den Zyklus nicht wieder aufnimmt.
 - Fall D liegt vor Falls G/H, damit Recovery nur Modus ∉ `{'1','3'}` prüft — der AC-Lade-Modus `'3'` wird durch Recovery nie überschrieben.
 - Fall I fängt jeden Widerspruch zwischen Modus und Lade-Session auf — egal ob durch externe Modussetzung oder Fehlzustand entstanden. Bei einem Widerspruch gewinnt der **Modus**: er ist der beobachtete Zustand des Geräts, das Flag nur die Buchführung darüber. Eine so beendete Session wird nicht wieder aufgenommen, sie muss über Fall G oder GT neu eintreten.
 - Fall I steht hinter H, HN und HT, nicht davor: eine Lade-Session, deren Austrittsbedingung erfüllt ist, wird regulär von ihnen beendet; I greift erst, wenn das nicht passiert.
@@ -679,7 +696,7 @@ Bleibt eine Regelabweichung stehen, I erhöhen; schwingt die Ausgangsleistung la
 5. **AC Laden ohne PI.** Die Ladeleistung wird in einem Schritt aus Netz und Ist-Leistung berechnet (siehe [AC Laden](#-ac-laden)). Es gibt keine Faktoren einzustellen.
 6. **Sättigungs-Gate (`gate_discharge`).** Greift am zonenabhängigen `dynamic_max` (Zone 1: Hard Limit Z1, Zone 2 — und Zone 1, solange eine Schwesterinstanz lädt oder das Zielladen mit Hausvorrang auflädt —: `min(Hard-Limit-Z1, PV−Reserve)`; Zone 0 läuft ohne PI), jeweils zusätzlich gedeckelt auf die Gerätegrenze von 1200 W. AC-, Tarif- und Netz-Laden laufen in Modus `'3'` über eigene Pfade vor dem Gate. Liegt `current_power` über `dynamic_max` (z.B. weil PV abgefallen ist), läuft der PI trotz positivem Netzfehler, auch wenn der Netzfehler im Totband liegt, und reduziert den Befehl auf die neue Decke — kein Deadlock, wenn die Decke sinkt. Nach oben greift das Totband auch an der Decke: Bei positivem Netzfehler gilt eine Ausgangsleistung über 0 W, die höchstens um das Totband unter `dynamic_max` liegt, als gesättigt — steigt die PV-Decke in Zone 2 nur um wenige Watt, wird nicht geschrieben.
 7. **Grenzen im AC-Lade-Modus.** Die Stellwertrechnung klemmt auf 0 … Max. Ladeleistung und schreibt unter der Mindestladeleistung 0; liegt die Ausgangsleistung über einer gesenkten Max. Ladeleistung, wird auch bei Netzfehler im Totband gesenkt. Fall I übernimmt die Safety-Funktion für jeden Widerspruch zwischen Modus und Lade-Session.
-8. **Tarifsperre.** Sie gilt für mittlere UND günstige Preiszonen (alles unterhalb der Teuer-Schwelle) und sperrt sowohl Zone 1 als auch Zone 2 (Ausgangsleistung 0 W, Ruhemodus). Solange Surplus aktiv ist, wird keine Tarifsperre ausgelöst. Die Sperre hebt sich automatisch wenn der Preis die Teuer-Schwelle überschreitet. Der Zyklus startet danach über Fall A (SOC über Zone-1-Schwelle) bzw. Zone 2 über Fall E **neu** — Recovery (Fall D) greift hier nicht, weil TM `cycle_active` bereits zurückgesetzt hat und Fall D genau dieses Flag als Bedingung hat.
+8. **Tarifsperre.** Mit Nur PV-Direktnutzung entfällt sie. Sie gilt für mittlere UND günstige Preiszonen (alles unterhalb der Teuer-Schwelle) und sperrt sowohl Zone 1 als auch Zone 2 (Ausgangsleistung 0 W, Ruhemodus). Solange Surplus aktiv ist, wird keine Tarifsperre ausgelöst. Die Sperre hebt sich automatisch wenn der Preis die Teuer-Schwelle überschreitet. Der Zyklus startet danach über Fall A (SOC über Zone-1-Schwelle) bzw. Zone 2 über Fall E **neu** — Recovery (Fall D) greift hier nicht, weil TM `cycle_active` bereits zurückgesetzt hat und Fall D genau dieses Flag als Bedingung hat.
 9. **Dynamic Offset.** Jede Zone wird einzeln aktiviert. Die Netz-Standardabweichung wird intern berechnet — kein externer Statistik-Sensor erforderlich. Nach dem ersten Start einige Minuten warten bis genug Samples gesammelt sind. Bei mehreren Instanzen am selben Netzsensor pflegt nur der Gruppen-Leader den Ringpuffer, alle anderen übernehmen seinen Wert; die Attribute `window_seconds` und `trim_count` am Netz-Stabw.-Sensor zeigen deshalb Fenster und Trimmung des Leaders. Optionales **Trimmen** (`stddev_trim_count`, Standard 0): schließt die N höchsten UND die N niedrigsten Einzelmesswerte im Fenster vor der Berechnung aus — pro Seite, nicht insgesamt (N=5 → 10 Samples ausgeschlossen). Trennt kurze, seltene Lastspitzen (z. B. Kompressor-/Pumpen-Anlaufstrom) von echter Dauerunruhe anhand des betroffenen Fensteranteils, nicht der Ereignisdauer — ein Puls, der nur eine Minderheit der Samples füllt, fällt komplett raus, eine Schwankung über den Großteil des Fensters bewegt den Offset weiterhin. Wert wird als Anzahl Samples angegeben, nicht als Prozent, weil die Sample-Zahl im Fenster von der Update-Rate des Netzsensors abhängt. Effekt live vergleichbar über den ungetrimmten Rohwert (Attribut `stddev_raw` am Netz-Stabw.-Sensor, bzw. „StdDev (roh)" im Panel).
 10. **Adaptive Wartezeit.** Liest die Ist-Leistung wiederholt nach einem Setpoint-Befehl statt einer festen Wartezeit zu schlafen. Die konfigurierte Wartezeit wird zum maximalen Timeout als Sicherheitsnetz.
 11. **Export-Limit-Abgleich.** Ist die optionale Netz-Ausgangsleistungsgrenze-Entität zugeordnet, schreibt jeder Regelzyklus je nach Modus im **Zonen**-Tab einen festen Wert oder `max(Hard-Limit-Z0, Hard-Limit-Z1)` in diese Entität — sofern der Wert abweicht. Das verhindert, dass externe Eingriffe (App, andere Automation) das Export-Limit dauerhaft ändern. Im Modus **Aus** schreibt die Integration nichts, und der Wert aus der App gilt. Standard für neue Instanzen ist Aus; beim Update auf diese Version kamen Instanzen mit zugeordneter Entität auf Hard-Limits, ihr bisheriges Verhalten. Steht der Modus nicht auf Aus und ist keine Entität zugeordnet oder liefert sie keine Zahl, zeigt der Status-Tab eine Warnung. Die offizielle Geräteintegration nimmt als Export-Limit höchstens 800 W an; bei Fester Wert über 800 W oder Hard-Limits mit Z0 oder Z1 über 800 W scheitert der Abgleich dort in jedem Regelzyklus (Punkt 17).
@@ -706,11 +723,12 @@ Alle Entitätsnamen kommen aus den Übersetzungen und erscheinen in der Sprache 
 | `sensor.solakon_one_betriebsmodus` | Sensor | Gerätemodus als übersetzter Enum-Sensor — `waiting`, `disabled`, `discharge`, `ac_charge`, `disabled_regulation_off`, `rest_discharge` (Ruhe in Modus `'1'`, siehe Hinweis 15), `unknown` |
 | `sensor.solakon_one_letzte_aktion` | Sensor | Letzter Logeintrag der Steuerlogik, in der Sprache der Instanz. Sprachneutral auswertbar über das Attribut `action_key`; die Werte der Meldung stehen als weitere Attribute daneben |
 | `sensor.solakon_one_netz_standardabweichung` | Sensor | Netz-Stabw. in W über das konfigurierte Fenster (getrimmt, falls konfiguriert); Rohwert als Attribut `stddev_raw` |
-| `sensor.solakon_one_aktiver_fall` | Sensor | Zuletzt ausgeführter Fall als übersetzter Enum-Sensor — der Zustandswert ist der kleingeschriebene Fall-Schlüssel (`0a`, `a`, `b`, … `tm`, `ze`, `gn`, `hn`, `zb`), die Anzeige kommt aus den Übersetzungen |
+| `sensor.solakon_one_aktiver_fall` | Sensor | Zuletzt ausgeführter Fall als übersetzter Enum-Sensor — der Zustandswert ist der kleingeschriebene Fall-Schlüssel (`0a`, `a`, `b`, … `tm`, `ze`, `gn`, `hn`, `zb`, `pv`), die Anzeige kommt aus den Übersetzungen |
 | `sensor.solakon_one_pi_integral` | Sensor | Aktueller I-Anteil des PI-Reglers |
 | `sensor.solakon_one_uberschussleistung` | Sensor | Verwertbarer PV-Überschuss in W — `min(aktuell geltendes Hard-Limit, PV-Leistung) − Ist-Leistung`, geklemmt auf ≥0. Zeigt die Leistung, die bis zum aktuellen Hard-Limit bzw. zur verfügbaren Sonne noch ausgegeben werden könnte, ohne den Akku zu belasten — z. B. für eine Automation, die bei Überschuss einen Zusatzverbraucher schaltet. Bei ausgeschalteter Regelung, bis zum ersten Regelzyklus und nach einem Regelzyklus, der an einem Kernsensor ohne Zahl abbricht, unbekannt |
 | `switch.solakon_one_regelung_aktiv` | Switch | Hauptschalter — aktiviert/deaktiviert den Schreibteil |
 | `switch.solakon_one_tarif_steuerung_aktiv` | Switch | Tarif-Steuerung ein/aus — derselbe Schalter wie im **Tarif**-Tab des Panels, aus Dashboard, Skript und Automation heraus bedienbar. Beim Ausschalten endet eine laufende Tarif-Lade-Session im nächsten Regelzyklus (Fall HT) |
+| `switch.solakon_one_nur_pv_direktnutzung` | Switch | Nur PV-Direktnutzung ein/aus — derselbe Schalter wie im **Zonen**-Tab, siehe [Zonen](#-zonen) |
 | `switch.solakon_one_zielladen` | Switch | Zielladen ein/aus — derselbe Schalter wie im **Zielladen**-Tab. Gekoppelt mit „Regelung aktiv“, siehe [Zielladen](#-zielladen) |
 | `switch.solakon_one_netz_laden` | Switch | Netz-Laden des Zielladens ein/aus — lädt während des Aufladens sofort mit der Netz-Ladeleistung; geht mit dem Ende des Zielladens aus |
 | `number.solakon_one_ziel_soc` | Number | Ziel-SOC des Zielladens (10–100 %) — derselbe Wert wie im **Zielladen**-Tab. Wirkt im Aufladen sofort, in der Entladepause erst nach erneutem Einschalten von Zielladen |
@@ -743,7 +761,7 @@ Der Zustand wird aus den Zustandsflags abgeleitet, nicht aus dem zuletzt ausgef�
 | 5 | `exporting` | Surplus | Zone 0 aktiv |
 | 6 | `tariff_charging` | Tarif-Laden | Lade-Session bei günstigem Preis |
 | 7 | `ac_charging` | AC-Laden | Lade-Session der Art AC-Laden |
-| 8 | `discharge_locked` | Tarifsperre | Preis unter Teuer-Schwelle, keine Lade-Session, kein Überschuss |
+| 8 | `discharge_locked` | Tarifsperre | Preis unter Teuer-Schwelle, keine Lade-Session, kein Überschuss, Nur PV-Direktnutzung aus |
 | 9 | `night_off` | Nachtabschaltung | Nachtabschaltung greift |
 | 10 | `battery_supply` | Batteriebetrieb | Zyklus aktiv — gilt auch, wenn der PI-Ausgang gerade auf 0 steht |
 | 11 | `safety_stop` | Sicherheitsstopp (SOC-Minimum) | Zone 3 — SOC auf oder unter der Zone-3-Schwelle, Ruhemodus (Standard `0`), Ausgangsleistung 0 W |
@@ -875,6 +893,23 @@ automation:
         data:
           value: 800
 ```
+
+**Wie schone ich den Akku im Winter und nutze die PV trotzdem?**
+Mit **Nur PV-Direktnutzung** im Zonen-Tab oder `switch.solakon_one_nur_pv_direktnutzung`. Der Akku entlädt nicht ins Haus, die PV geht bis PV − Reserve direkt ins Haus und lädt mit dem Rest den Akku. Beim Ausschalten gelten die eingestellten Werte wieder, zurückzustellen ist nichts. Beispiel nach Jahreszeit:
+
+```yaml
+automation:
+  - alias: Nur PV-Direktnutzung im Winter
+    triggers:
+      - trigger: time
+        at: "00:05:00"
+    actions:
+      - action: "switch.turn_{{ 'on' if now().month in [11, 12, 1, 2] else 'off' }}"
+        target:
+          entity_id: switch.solakon_one_nur_pv_direktnutzung
+```
+
+Soll das Gerät gar nichts ausgeben, etwa zur Einlagerung, passt das [Zielladen](#-zielladen) mit Entladepause.
 
 **Ich habe mehrere Smartmeter für getrennte Stromkreise.**
 Instanzen werden automatisch nach ihrem Netz-Leistungssensor in [Netzgruppen](#netzgruppen-mehrere-smartmeter) sortiert. Jede Gruppe hat ihre eigene, unabhängige Leistungsverteilung; Instanzen an verschiedenen Zählern beeinflussen sich nicht.

@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
-    DOMAIN, S_REGULATION_ENABLED, S_TARGET_CHARGE_ENABLED, S_TARGET_GRID_CHARGE, S_TARIFF_ENABLED,
+    DOMAIN, S_PV_ONLY_ENABLED, S_REGULATION_ENABLED, S_TARGET_CHARGE_ENABLED, S_TARGET_GRID_CHARGE, S_TARIFF_ENABLED,
 )
 from .coordinator import SolakonCoordinator
 from .entity_base import SolakonEntity
@@ -44,4 +44,5 @@ async def async_setup_entry(
         SettingSwitch(coord, S_TARIFF_ENABLED,     "mdi:currency-eur"),
         SettingSwitch(coord, S_TARGET_CHARGE_ENABLED, "mdi:battery-arrow-up-outline"),
         SettingSwitch(coord, S_TARGET_GRID_CHARGE,    "mdi:transmission-tower-import"),
+        SettingSwitch(coord, S_PV_ONLY_ENABLED,       "mdi:solar-power-variant"),
     ])

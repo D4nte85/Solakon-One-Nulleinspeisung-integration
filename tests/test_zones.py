@@ -32,7 +32,7 @@ BASE = zones.ZoneInputs(
 )
 
 
-_TARIFF_KEYS = ("below_exp", "below_cheap")
+_TARIFF_KEYS = ("below_exp", "below_cheap", "above_exp")
 
 
 def _tarif_lage(enabled: bool, price: float) -> dict:
@@ -60,6 +60,7 @@ def _decide(**kw):
     """
     t = {k: kw.pop(k) for k in _TARIFF_KEYS if k in kw}
     cs = BASE.cs._replace(**{k: kw.pop(k) for k in BASE.cs._fields if k in kw})
+    t["pv_only"] = cs.pv_only
     resting = kw.pop("resting", False)
     kw.setdefault("at_rest", zones.at_rest(kw.get("mode", BASE.mode), cs.rest_in_discharge, resting))
     # Aufladen wie im Coordinator aus Schnappschuss und SOC, sofern nicht vorgegeben.
@@ -595,3 +596,48 @@ def test_0b_ungesperrt_behaelt_modus_ohne_timer():
     assert d.transition == zones.Transition(
         reset_integral=True, flags=zones.FlagUpdate(surplus_active=False, cycle_active=True),
         output=0, mode=None)
+
+
+# ── Nur PV-Direktnutzung ─────────────────────────────────────────────────────
+PV_ONLY = dict(pv_only=True, mode="1", at_rest=False, is_night=False)
+
+
+def test_pv_beendet_den_zyklus_ohne_modus_und_output():
+    d = _decide(**PV_ONLY, cycle_active=True, soc=80)
+    assert d.name == "PV"
+    assert d.transition.flags == zones.FlagUpdate(cycle_active=False)
+    assert (d.transition.reset_integral, d.transition.mode, d.transition.output) == (True, None, None)
+
+
+@pytest.mark.parametrize("kw, name", [
+    (dict(cycle_active=True, soc=20), "B"),                                          # Zone 3 vor PV
+    (dict(cycle_active=True, mode="0", at_rest=True), "PV"),                         # PV vor D
+    (dict(soc=100), None),                                                           # kein A
+    (dict(soc=100, mode="0", at_rest=True), "E"),                                    # Zone 2 bis 100 %
+    (dict(soc=80, below_exp=True), None),                                            # keine Tarifsperre
+    (dict(soc=80, below_exp=True, mode="0", at_rest=True), "E"),
+    (dict(soc=79, below_exp=True, below_cheap=True, tariff_soc=90), "GT"),           # Tarif-Laden bleibt
+    (dict(soc=80, above_exp=True), "A"),                                             # teurer Preis
+    (dict(soc=80, above_exp=True, cycle_active=True), None),
+    (dict(soc=80, is_night=True), "F"),
+    (dict(soc=97, surplus_enabled=True, new_surplus=True), "0A"),
+    (dict(soc=97, surplus_enabled=True, new_surplus=True, surplus_active=True, cycle_active=True), None),
+    (dict(cycle_active=True, session="ac_charge", mode="3", ac_enabled=True, grid=-200), None),  # Lade-Session läuft weiter
+])
+def test_nur_pv_direktnutzung(kw, name):
+    d = _decide(**{**PV_ONLY, **kw})
+    assert (d and d.name) == name
+
+
+@pytest.mark.parametrize("above_exp, cycle", [(False, False), (True, True)])
+def test_surplus_austritt_mit_nur_pv_direktnutzung(above_exp, cycle):
+    d = _decide(**PV_ONLY, soc=96, surplus_active=True, cycle_active=True, above_exp=above_exp)
+    assert d.name == "0B"
+    assert d.transition.flags.cycle_active is cycle
+
+
+@pytest.mark.parametrize("pv_only", [False, True])
+def test_nacht_forcierung_aus_mit_nur_pv_direktnutzung(pv_only):
+    cs = BASE.cs._replace(pv_only=pv_only, zone1_force_threshold=10, zone1_force_min_soc=30, pv_reserve=50)
+    feature = {"surplus_forecast": None, "surplus_lock": None, "zone1_force": 20.0}
+    assert zones.forecast_flags(cs, feature, solar=0, soc=40).zone1_forced is not pv_only

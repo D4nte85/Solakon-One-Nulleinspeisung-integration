@@ -163,6 +163,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "de": "Fall TM: Tarifsperre (Preis {price:.4g})",
         "en": "Case TM: tariff lock (price {price:.4g})",
     },
+    "act_fall_pv": {
+        "de": "Fall PV: Zyklus beendet — Nur PV-Direktnutzung (SOC {soc:.0f}%)",
+        "en": "Case PV: cycle ended — PV direct use only (SOC {soc:.0f}%)",
+    },
     "act_fall_ze": {
         "de": "Fall ZE: Ziel-SOC erreicht (SOC {soc:.0f}%) — Entladepause",
         "en": "Case ZE: target SOC reached (SOC {soc:.0f}%) — discharge pause",

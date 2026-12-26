@@ -54,6 +54,19 @@ def test_j7_haelt_im_repro_und_schlaegt_bei_verstoss_an():
     assert inv.j7(dataclasses.replace(c, aufrufe=[*c.aufrufe, schreiben]))
 
 
+def test_j8_haelt_im_repro_und_schlaegt_bei_verstoss_an():
+    from tests import repro
+    szenario = repro.lade(Path(__file__).parent / "repro" / "feat-2026-12-26-nur-pv-direktnutzung.yaml")
+    spec = {**repro.spec_aus(szenario), "id": "nur-pv-direktnutzung"}
+    alle = list(inv.kontexte("repro", spec))
+    assert [inv._in_zone2_gehalten(c) for c in alle] == [True, True, False, True]
+    for c in alle:
+        for regel in inv.REGELN:
+            assert inv.verstoss(regel, c) is None, regel
+    for flag in ("cycle_active", "forecast.zone1_forced", "discharge_locked"):
+        assert inv.j8(dataclasses.replace(alle[0], flags={**alle[0].flags, flag: True}))
+
+
 def test_k5_haelt_im_modus_aus_und_schlaegt_bei_schreibbefehl_an():
     """Die Golden-Szenarien führen den Modus Aus nur ohne Export-Limit-Entität; geprüft wird am Repro."""
     from tests import repro

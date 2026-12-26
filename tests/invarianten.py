@@ -372,7 +372,7 @@ def e1(c: Ctx):
 
 
 def e2(c: Ctx):
-    if not c.normal() or c.aus_seit is not None:
+    if not c.normal() or c.aus_seit is not None or c.settings[C.S_PV_ONLY_ENABLED]:
         return None
     t = _tarif_eingang(c)
     if not t or t[0] is None:
@@ -568,9 +568,26 @@ def j2(c: Ctx):
     if c.soc() <= c.settings[C.S_ZONE3_LIMIT] or c.flags_vorher.get("surplus_active"):
         return None
     # Tarifsperre mit Schwellen-Entitäten rechnet `_tarif_sperre` nicht nach; dafür gilt die gemeldete Sperre.
-    if _tarif_sperre(c) or c.flags["discharge_locked"] or _batterievorrang(c) or _fall_neu(c, "TM"):
+    if _tarif_sperre(c) or c.flags["discharge_locked"] or _batterievorrang(c) or _fall_neu(c, "TM", "PV"):
         return None
     return f"Zyklus endet bei SOC {c.soc()} über Zone 3 ohne Sperre oder Zone-0-Austritt (Fall {c.flags['active_fall']!r})"
+
+
+def _in_zone2_gehalten(c: Ctx) -> bool:
+    """Nur PV-Direktnutzung ohne Preis ab der Teuer-Schwelle; Schwellen-Entitäten rechnet sie nicht nach."""
+    t = _preis_gueltig(c)
+    teuer = bool(t) and t[0] >= t[2] and not c.flags["tariff.suppressed"]
+    return bool(c.settings[C.S_PV_ONLY_ENABLED]) and not teuer
+
+
+def j8(c: Ctx):
+    if not c.normal() or c.aus_seit is not None or not _in_zone2_gehalten(c):
+        return None
+    if c.flags["surplus_active"] or c.flags_vorher.get("surplus_active") or c.lade_session():
+        return None
+    if c.flags["cycle_active"] or c.flags["forecast.zone1_forced"] or c.flags["discharge_locked"]:
+        return (f"Nur PV-Direktnutzung bei SOC {c.soc()}: cycle_active={c.flags['cycle_active']}, "
+                f"zone1_forced={c.flags['forecast.zone1_forced']}, discharge_locked={c.flags['discharge_locked']}")
 
 
 def j6(c: Ctx):

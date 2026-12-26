@@ -148,7 +148,8 @@
           "ze": "Zielladen: Ziel-SOC erreicht",
           "gn": "Netz-Laden: Start",
           "hn": "Netz-Laden: Ende",
-          "zb": "Zielladen: Batterievorrang"
+          "zb": "Zielladen: Batterievorrang",
+          "pv": "Nur PV-Direktnutzung: Zyklus beendet"
         }
       },
       "mode_label": {
@@ -211,6 +212,9 @@
       },
       "target_grid_charge": {
         "name": "Netz-Laden"
+      },
+      "pv_only_enabled": {
+        "name": "Nur PV-Direktnutzung"
       }
     },
     "number": {

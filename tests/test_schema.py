@@ -308,3 +308,9 @@ def test_zustandsflags_nicht_in_den_settings():
     assert "cycle_active" not in coord.settings and C.CHARGE_SESSION_KEY not in coord.settings
     sent = _ws(h.integration._ws_get_config, hass, entry_id="entry_a")
     assert "cycle_active" not in sent[0][2]
+
+
+@pytest.mark.parametrize("changes", [{T: False}, {R: True}, {R: False}, {T: True}])
+def test_zielladen_laesst_nur_pv_direktnutzung_stehen(changes):
+    settings = {**h.const.SETTINGS_DEFAULTS, R: False, T: True, h.const.S_PV_ONLY_ENABLED: True}
+    assert h.const.S_PV_ONLY_ENABLED not in schema.couple_target(settings, changes)
