@@ -5,6 +5,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+## [3.10.1-beta.1] – 2026-12-26
+
 ### Hinzugefügt
 
 - **Nur PV-Direktnutzung:** Neuer Schalter je Instanz (Zonen-Tab und `switch.solakon_one_nur_pv_direktnutzung`), der sie in Zone 2 hält: Der Akku entlädt nicht ins Haus, die PV wird bis PV − Reserve direkt genutzt. Ein laufender Zyklus endet über den neuen Fall PV, die Nacht-Forcierung ist aus, Surplus läuft wie eingestellt. Mit Tarif lädt der Akku weiter bei günstigem Preis und darf ab der Teuer-Schwelle entladen; die Tarifsperre entfällt. Gespeicherte Einstellungen ändert der Schalter nicht (`zones.py`, `tariff.py`, `switch.py`, Panel) ([#66](https://github.com/D4nte85/Solakon-One-Nulleinspeisung-integration/issues/66)).
