@@ -5,6 +5,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+## [3.10.1] – 2026-12-28
+
+Stabile Fassung von 3.10.1-beta.1, ohne weitere Änderungen. Enthält alle Änderungen des Beta-Abschnitts.
+
 ## [3.10.1-beta.1] – 2026-12-26
 
 ### Hinzugefügt
