@@ -723,9 +723,9 @@ Alle Entitätsnamen kommen aus den Übersetzungen und erscheinen in der Sprache 
 
 | Entität | Typ | Beschreibung |
 |---------|-----|-------------|
-| `sensor.solakon_one_betriebszustand` | Sensor | **Was die Instanz gerade tut** — ein Zustand aus zwölf (siehe unten). Übersetzter Enum-Sensor: der Zustandswert ist ein sprachneutraler Schlüssel, Automationen brechen damit nicht, wenn ein Anzeigetext sich ändert. Attribute: Zone, Gerätemodus, letzter Fall, letzte Aktion, anliegender Fehler, Zeitpunkt des letzten Wechsels |
+| `sensor.solakon_one_betriebszustand` | Sensor | **Was die Instanz gerade tut** — ein Zustand aus zwölf (siehe unten). Übersetzter Enum-Sensor: der Zustandswert ist ein sprachneutraler Schlüssel, Automationen brechen damit nicht, wenn ein Anzeigetext sich ändert. Attribute: anliegender Fehler (`last_error`), Zeitpunkt des letzten Wechsels (`changed_at`) |
 | `sensor.solakon_one_lade_session` | Sensor | Art der laufenden Lade-Session als übersetzter Enum-Sensor — `none`, `ac_charge`, `tariff_charge`, `grid_charge`. Ersetzt die früheren Binärsensoren „AC Laden aktiv“, „Tarif-Laden aktiv“ und „Netz-Laden aktiv“ |
-| `sensor.solakon_one_aktuelle_zone` | Sensor | Aktive Zone (0–3) mit Zusatzattributen |
+| `sensor.solakon_one_aktuelle_zone` | Sensor | Aktive Zone (0–3) |
 | `sensor.solakon_one_betriebsmodus` | Sensor | Gerätemodus als übersetzter Enum-Sensor — `waiting`, `disabled`, `discharge`, `ac_charge`, `disabled_regulation_off`, `rest_discharge` (Ruhe in Modus `'1'`, siehe Hinweis 15), `unknown` |
 | `sensor.solakon_one_letzte_aktion` | Sensor | Letzter Logeintrag der Steuerlogik, in der Sprache der Instanz. Sprachneutral auswertbar über das Attribut `action_key`; die Werte der Meldung stehen als weitere Attribute daneben |
 | `sensor.solakon_one_netz_standardabweichung` | Sensor | Netz-Stabw. in W über das konfigurierte Fenster (getrimmt, falls konfiguriert); Rohwert als Attribut `stddev_raw` |
@@ -775,7 +775,7 @@ Der Zustand wird aus den Zustandsflags abgeleitet, nicht aus dem zuletzt ausgef�
 
 ### Sprache
 
-Entitätsnamen und die Zustände der vier Enum-Sensoren (Betriebszustand, Lade-Session, Aktiver Fall, Betriebsmodus) übersetzt Home Assistant selbst — sie folgen der Sprache des angemeldeten Benutzers. Zonen-Label, Modustext, letzte Aktion und Fehlermeldungen kann Home Assistant nicht übersetzen, weil sie Attribute bzw. Panel-Inhalte sind; sie werden von der Integration gerendert und folgen der **Sprache der Home-Assistant-Instanz** (Einstellungen → System → Allgemein). Weicht die persönliche Sprache eines Benutzers davon ab, erscheinen diese Texte in der Instanzsprache.
+Entitätsnamen und die Zustände der vier Enum-Sensoren (Betriebszustand, Lade-Session, Aktiver Fall, Betriebsmodus) übersetzt Home Assistant selbst — sie folgen der Sprache des angemeldeten Benutzers. Modustext, letzte Aktion und Fehlermeldungen kann Home Assistant nicht übersetzen, weil sie Attribute bzw. Panel-Inhalte sind; sie werden von der Integration gerendert und folgen der **Sprache der Home-Assistant-Instanz** (Einstellungen → System → Allgemein). Weicht die persönliche Sprache eines Benutzers davon ab, erscheinen diese Texte in der Instanzsprache.
 
 Für Automationen sind die sprachneutralen Schlüssel die richtige Quelle: der Zustandswert der Enum-Sensoren und das Attribut `action_key` der letzten Aktion.
 

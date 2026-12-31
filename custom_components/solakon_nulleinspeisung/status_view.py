@@ -20,7 +20,6 @@ STATUS: dict[str, Callable[["_Reading"], Any]] = {
     "offset_value": lambda r: r.offset[3],
     "capacity_kwh": lambda r: r.capacity_kwh(),
     "current_zone": lambda r: r.c.display.zone,
-    "zone_label": lambda r: r.c.display.zone_label,
     "mode_key": lambda r: r.c.display.mode_key,
     "mode_label": lambda r: r.c.display.mode_label,
     "last_action": lambda r: r.c.last_action,

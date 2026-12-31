@@ -5,6 +5,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+### Entfernt
+
+- **Doppelte Sensorattribute:** „Aktuelle Zone“ hat keine Zusatzattribute mehr (`zone_label`, `last_action`, `last_error`, `integral`, `regulation_enabled`), am „Betriebszustand“ entfallen `zone`, `zone_label`, `device_mode`, `last_fall` und `last_action`. Die Werte stehen in den Sensoren „Aktuelle Zone“, „Betriebsmodus“, „Aktiver Fall“, „Letzte Aktion“ und „PI-Integral“ sowie im Schalter „Regelung aktiv“; der Fehlertext bleibt als `last_error` am „Betriebszustand“. Automationen und Dashboards, die eines der Attribute lesen, müssen auf die Entität umgestellt werden (`sensor.py`, `status_view.py`, README).
+
 ## [3.10.2] – 2026-12-31
 
 ### Behoben

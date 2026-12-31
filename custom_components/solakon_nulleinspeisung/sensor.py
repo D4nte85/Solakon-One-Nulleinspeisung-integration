@@ -19,11 +19,7 @@ from .entity_base import SolakonEntity
 from .status_view import snapshot_view
 
 # Attribute aus dem Coordinator-Schnappschuss: Name oder Paar (Attribut, Schnappschuss).
-OPERATING_STATE_ATTRS = (
-    ("zone", "current_zone"), "zone_label", ("device_mode", "mode_label"),
-    ("last_fall", "active_fall"), "last_action", "last_error", ("changed_at", "operating_state_ts"),
-)
-ZONE_ATTRS = ("zone_label", "last_action", "last_error", "integral", "regulation_enabled")
+OPERATING_STATE_ATTRS = ("last_error", ("changed_at", "operating_state_ts"))
 
 _ZONE_ICONS = {
     0: "mdi:solar-power",
@@ -106,11 +102,6 @@ class ZoneSensor(CoordinatorSensor):
     def icon(self) -> str:
         """Icon zur aktuellen Zone."""
         return _ZONE_ICONS.get(self._coordinator.display.zone, "mdi:layers")
-
-    @property
-    def extra_state_attributes(self) -> dict:
-        """Zonenattribute aus dem Snapshot."""
-        return snapshot_view(self._coordinator, ZONE_ATTRS)
 
 
 class LastActionSensor(CoordinatorSensor):

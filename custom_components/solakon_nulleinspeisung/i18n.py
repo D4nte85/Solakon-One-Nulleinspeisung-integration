@@ -16,7 +16,7 @@ Msg = tuple[str, dict[str, object]]
 
 _TEXTS: dict[str, dict[str, str]] = {
     # ── Zonen-Label ──────────────────────────────────────────────────────────
-    # Langform, geht als Attribut zone_label an die Entitäten.
+    # Langform zur Zone, gehalten in display.zone_label.
     "zone_init": {
         "de": "Initialisierung…",
         "en": "Initialising…",
