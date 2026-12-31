@@ -5,6 +5,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+## [3.10.3] – 2026-12-31
+
 ### Hinzugefügt
 
 - **SOC-Schwellen lesbar:** Der Sensor „Aktuelle Zone“ zeigt die eingestellten Schwellen als Attribute `zone1_limit` und `zone3_limit`. Sie sind nur lesend und folgen jeder Änderung im Panel (`sensor.py`, README) ([Discussion #67](https://github.com/D4nte85/Solakon-One-Nulleinspeisung-integration/discussions/67)).
