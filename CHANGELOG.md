@@ -5,9 +5,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **SOC-Schwellen lesbar:** Der Sensor „Aktuelle Zone“ zeigt die eingestellten Schwellen als Attribute `zone1_limit` und `zone3_limit`. Sie sind nur lesend und folgen jeder Änderung im Panel (`sensor.py`, README) ([Discussion #67](https://github.com/D4nte85/Solakon-One-Nulleinspeisung-integration/discussions/67)).
+
 ### Entfernt
 
-- **Doppelte Sensorattribute:** „Aktuelle Zone“ hat keine Zusatzattribute mehr (`zone_label`, `last_action`, `last_error`, `integral`, `regulation_enabled`), am „Betriebszustand“ entfallen `zone`, `zone_label`, `device_mode`, `last_fall` und `last_action`. Die Werte stehen in den Sensoren „Aktuelle Zone“, „Betriebsmodus“, „Aktiver Fall“, „Letzte Aktion“ und „PI-Integral“ sowie im Schalter „Regelung aktiv“; der Fehlertext bleibt als `last_error` am „Betriebszustand“. Automationen und Dashboards, die eines der Attribute lesen, müssen auf die Entität umgestellt werden (`sensor.py`, `status_view.py`, README).
+- **Doppelte Sensorattribute:** An „Aktuelle Zone“ entfallen `zone_label`, `last_action`, `last_error`, `integral` und `regulation_enabled`, am „Betriebszustand“ entfallen `zone`, `zone_label`, `device_mode`, `last_fall` und `last_action`. Die Werte stehen in den Sensoren „Aktuelle Zone“, „Betriebsmodus“, „Aktiver Fall“, „Letzte Aktion“ und „PI-Integral“ sowie im Schalter „Regelung aktiv“; der Fehlertext bleibt als `last_error` am „Betriebszustand“. Automationen und Dashboards, die eines der Attribute lesen, müssen auf die Entität umgestellt werden (`sensor.py`, `status_view.py`, README).
 - **Zonentext in Langform:** Der ausgeschriebene Zonentext („Zone 1 — Aggressive Entladung“) entfällt, weil ihn nach dem Wegfall der Attribute nichts mehr anzeigt. Das Panel hat einen eigenen Zonentext und bleibt gleich (`display.py`, `i18n.py`).
 
 ## [3.10.2] – 2026-12-31

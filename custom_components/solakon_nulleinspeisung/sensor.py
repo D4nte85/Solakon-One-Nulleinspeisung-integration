@@ -12,6 +12,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CHARGE_SESSIONS, DOMAIN, FALL_KEYS, MODE_KEYS, OPERATING_STATES, S_STDDEV_TRIM_COUNT, S_STDDEV_WINDOW,
+    S_ZONE1_LIMIT, S_ZONE3_LIMIT,
 )
 from .coordinator import SolakonCoordinator
 from .dynamic_offset import any_dynamic, offset_params
@@ -102,6 +103,12 @@ class ZoneSensor(CoordinatorSensor):
     def icon(self) -> str:
         """Icon zur aktuellen Zone."""
         return _ZONE_ICONS.get(self._coordinator.display.zone, "mdi:layers")
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Eingestellte SOC-Schwellen von Zone 1 und Zone 3 in %."""
+        s = self._coordinator.settings
+        return {"zone1_limit": s[S_ZONE1_LIMIT], "zone3_limit": s[S_ZONE3_LIMIT]}
 
 
 class LastActionSensor(CoordinatorSensor):
