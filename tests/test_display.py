@@ -26,7 +26,6 @@ def test_update_anzeigezone(soc, surplus, cycle, zone):
     d = _display()
     d.update("de", soc, 20, "1", False, surplus, cycle, True)
     assert d.zone == zone
-    assert d.zone_label == i18n.translate("de", f"zone_{zone}")
 
 
 @pytest.mark.parametrize("mode, at_rest, regulation_on, key", [

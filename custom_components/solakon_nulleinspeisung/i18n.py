@@ -15,29 +15,6 @@ _WARNED: set[str] = set()
 Msg = tuple[str, dict[str, object]]
 
 _TEXTS: dict[str, dict[str, str]] = {
-    # ── Zonen-Label ──────────────────────────────────────────────────────────
-    # Langform zur Zone, gehalten in display.zone_label.
-    "zone_init": {
-        "de": "Initialisierung…",
-        "en": "Initialising…",
-    },
-    "zone_0": {
-        "de": "Zone 0 — Surplus",
-        "en": "Zone 0 — Surplus export",
-    },
-    "zone_1": {
-        "de": "Zone 1 — Aggressive Entladung",
-        "en": "Zone 1 — Aggressive discharge",
-    },
-    "zone_2": {
-        "de": "Zone 2 — Batterieschonend",
-        "en": "Zone 2 — Battery-friendly",
-    },
-    "zone_3": {
-        "de": "Zone 3 — Sicherheitsstopp",
-        "en": "Zone 3 — Safety stop",
-    },
-
     # ── Letzte Aktion ────────────────────────────────────────────────────────
     "act_integral_reset": {
         "de": "Integral manuell zurückgesetzt",

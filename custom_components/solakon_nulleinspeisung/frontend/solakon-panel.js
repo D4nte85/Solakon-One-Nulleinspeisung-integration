@@ -1504,7 +1504,7 @@ ${this._textsMissing ? `
     const s  = this._t.status || {};
 
     const zs    = ZONE_STYLE[st.zone] || ZONE_STYLE[2];
-    // Kurzform für den Panel-Kopf, eigener Text neben der Langform zone_label.
+    // Zonentext für den Panel-Kopf.
     const zLabel = this._t.zone_cfg?.[st.zone] ?? `Zone ${st.zone}`;
     const b = this.shadowRoot.getElementById("zone-banner");
     if (b) { b.textContent = `${zs.icon} ${zLabel}`; b.style.background = zs.color; }

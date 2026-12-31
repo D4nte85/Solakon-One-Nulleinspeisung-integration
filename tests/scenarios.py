@@ -779,7 +779,7 @@ async def _run_derive() -> dict:
                     coord.display.mode_key = "waiting"
                     coord._update_display(soc, 20, mode)
                     rows.append([int("".join("1" if v else "0" for v in combo), 2), session, regulation, soc, mode,
-                                 coord.display.operating_state, coord.display.zone, coord.display.zone_label,
+                                 coord.display.operating_state, coord.display.zone,
                                  coord.display.mode_key, coord.display.mode_label, h.zones_mod.required_discharge(coord._control_state, mode, 40)])
     rng = random.Random("solakon-pi")
     pi = []

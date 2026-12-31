@@ -32,7 +32,6 @@ class Display:
 
     def __init__(self, language: str) -> None:
         self.zone: int = 2
-        self.zone_label: str = translate(language, "zone_init")
         self.mode_key: str = "waiting"
         self.mode_label: str = translate(language, "mode_waiting")
         self.mode_ts: float = time.time()
@@ -70,7 +69,6 @@ class Display:
             self.zone = 1
         else:
             self.zone = 2
-        self.zone_label = translate(language, f"zone_{self.zone}")
 
         key = MODE_KEY_BY_MODE.get(mode, "unknown")
         if mode == MODE_DISCHARGE and at_rest:
