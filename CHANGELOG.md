@@ -5,9 +5,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+## [3.10.2] – 2026-12-31
+
 ### Behoben
 
-- **Schwesterinstanz im Surplus:** Eine Instanz im Surplus zählte in der Entladeregelung der übrigen Instanzen ihrer Netzgruppe mit dem festen Zone-0-Limit und einem Fehler-Anteil, den sie nicht ausregelt. Nach einer kurzen Lastspitze entluden die übrigen dadurch weiter ins Netz, beim Surplus-Austritt sprangen sie zu hoch. Sie zählt dort jetzt nicht mehr mit, mit und ohne Entlade-PI; für die Netzmeldung beim Austritt zählt im PI-Regler ihre Ist-Leistung davor. Der Einzelbetrieb ändert sich nicht (`grid_group.py`, `coordinator.py`, README Multi-Instancing) ([#68](https://github.com/D4nte85/Solakon-One-Nulleinspeisung-integration/issues/68)).
+- **Schwesterinstanz im Surplus:** Eine Instanz im Surplus zählte in der Entladeregelung der übrigen Instanzen ihrer Netzgruppe mit dem festen Zone-0-Limit und einem Fehler-Anteil, den sie nicht ausregelt. Nach einer kurzen Lastspitze entluden die übrigen dadurch weiter ins Netz, beim Surplus-Austritt sprangen sie zu hoch. Sie zählt dort jetzt nicht mehr mit, mit und ohne Entlade-PI; für die Netzmeldung beim Austritt zählt im PI-Regler ihre Ist-Leistung davor. Der Einzelbetrieb ändert sich nicht (`grid_group.py`, `coordinator.py`, README Multi-Instancing und Überschuss, Panel Verteilung) ([#68](https://github.com/D4nte85/Solakon-One-Nulleinspeisung-integration/issues/68)).
 
 ## [3.10.1] – 2026-12-28
 
