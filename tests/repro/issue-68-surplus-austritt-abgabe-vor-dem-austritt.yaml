@@ -1,0 +1,23 @@
+titel: Surplus-Austritt — für dieselbe Netzmeldung zählt die Ist-Leistung vor dem Austritt
+bezug: issue-68-surplus-schwester-im-pi-grundwert
+# a gibt im Surplus 113 W ab und tritt bei Netz +300 W per 0B aus; der Ist-Sensor folgt danach auf 0 W.
+# Bedarf 113 + 300 × 0,93 = 392 W, je Instanz 196 W.
+netz: 300
+verteilung: {distribution_mode: equal, global_max_power: 1600}
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true, surplus_enabled: true, p_factor: 0.9, i_factor: 0.03, offset_1: 0}
+    flags: {cycle_active: true, surplus_active: true}
+    sensoren: {soc: 94, solar: 53, modus: "1", ist: 113, leistung: 800, entladestrom: 2}
+    folgt_ist: 1
+  - prefix: b
+    settings: {regulation_enabled: true, p_factor: 0.9, i_factor: 0.03, offset_1: 0}
+    flags: {cycle_active: true}
+    sensoren: {soc: 90, solar: 0, modus: "1", ist: 0, leistung: 0}
+schritte:
+  - nach: 0
+    wer: all
+erwartet:
+  - zustand: {surplus_active: false}
+  - aufruf: {entity: a.leistung, wert_min: 194, wert_max: 198}
+  - aufruf: {entity: b.leistung, wert_min: 194, wert_max: 198}

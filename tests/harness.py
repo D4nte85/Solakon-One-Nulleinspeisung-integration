@@ -665,6 +665,9 @@ class FakeMember:
     def setpoint_at(self, ts):
         return self.setpoint
 
+    def exit_power(self, ts):
+        return None
+
 
 def hass_with_members(*members) -> FakeHass:
     """FakeHass, dessen `hass.data[DOMAIN]` die Mitglieder nach `member_id` hält."""

@@ -1,0 +1,29 @@
+titel: Schwester im Surplus mit großer Abgabe — die anderen Instanzen entladen nicht ins Netz
+bezug: issue-68-surplus-schwester-im-pi-grundwert
+# b gibt im Surplus 800 W ab, Netz −637 W: a und c werden nicht gebraucht.
+netz: -637
+verteilung: {distribution_mode: soc, global_max_power: 2400}
+instanzen:
+  - prefix: a
+    settings: {regulation_enabled: true, p_factor: 0.9, i_factor: 0.03, offset_1: -5}
+    flags: {cycle_active: true}
+    integral: -800
+    sensoren: {soc: 91, solar: 71, modus: "1", ist: 133, leistung: 134}
+  - prefix: b
+    settings: {regulation_enabled: true, surplus_enabled: true}
+    flags: {cycle_active: true, surplus_active: true}
+    sensoren: {soc: 94, solar: 900, modus: "1", ist: 800, leistung: 800, entladestrom: 2}
+    folgt_ist: 0
+  - prefix: c
+    settings: {regulation_enabled: true, p_factor: 0.9, i_factor: 0.03, offset_1: -5}
+    flags: {cycle_active: true}
+    integral: -800
+    sensoren: {soc: 89, solar: 0, modus: "1", ist: 132, leistung: 130}
+schritte:
+  - nach: 0
+    wer: all
+erwartet:
+  - instanz: b
+    zustand: {surplus_active: true}
+  - aufruf: {entity: a.leistung, wert: 0}
+  - aufruf: {entity: c.leistung, wert: 0}

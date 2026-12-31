@@ -99,6 +99,36 @@ def test_pi_base_pool_mal_anteil():
     assert g.pi_base(a, 10, 0.5, 0.0) == (10 + 100) * 0.5
 
 
+def test_schwester_im_surplus_zaehlt_nicht_zur_regelung():
+    """Grundwert, Ist-Summe und Fehler-Anteil ohne Schwestern im Surplus; der Entlade-Pool bleibt vollständig."""
+    a, c = M("a", actual=20), M("c", setpoint=100, actual=90)
+    b = M("b", setpoint=800, actual=700, surplus_active=True)
+    _, g = _group(a, b, c, dist={"distribution_mode": "equal"})
+    assert set(g.discharge_pool()) == {"a", "b", "c"}
+    assert g.pi_base(a, 10, 0.5, 0.0) == (10 + 100) * 0.5
+    assert g.regulating_actual(a, 20) == 110
+    pos = g.position(a, 50)
+    assert pos.share == pytest.approx(1 / 3)
+    assert g.regulating_share(a, pos) == pytest.approx(1 / 2)
+    assert g.regulating_share(b, g.position(b, 50)) == pytest.approx(1 / 3)
+
+
+def test_fehler_anteil_null_bleibt_null_mit_schwester_im_surplus():
+    a, b = M("a"), M("b", surplus_active=True)
+    _, g = _group(a, b, dist={"distribution_mode": "soc_switch"})
+    assert g.regulating_share(a, g.position(a, 50)) == 0.0
+
+
+def test_pi_base_nach_surplus_austritt():
+    """Eigene Abgabe vor dem Austritt zählt mit Schwester im Entlade-Pool, allein gilt der eigene Sollwert."""
+    a, b = M("a"), M("b", setpoint=100)
+    a.exit_power = lambda ts: 113.0
+    _, g = _group(a, b)
+    assert g.pi_base(a, 0, 0.5, 0.0) == (113 + 100) * 0.5
+    b.discharge = False
+    assert g.pi_base(a, 0, 1.0, 0.0) == 0.0
+
+
 def test_config_mit_defaults():
     _, g = _group(dist={"global_max_power": 500})
     cfg = g.dist_cfg()

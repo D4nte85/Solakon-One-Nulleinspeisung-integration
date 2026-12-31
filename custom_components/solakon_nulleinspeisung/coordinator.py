@@ -139,6 +139,8 @@ class SolakonCoordinator:
         # Zustandsflags
         self.cycle_active: bool = False
         self.surplus_active: bool = False
+        # Netzmeldung beim letzten Surplus-Austritt und Ist-Leistung davor.
+        self._surplus_exit: tuple[float, float] = (0.0, 0.0)
         # Art der Lade-Session, SESSION_NONE ohne Lade-Session.
         self.charge_session: str = SESSION_NONE
         # Aufladen des Zielladens: Zielladen an, SOC unter dem Ziel-SOC.
@@ -309,7 +311,13 @@ class SolakonCoordinator:
         """Gesetzte Ausgangsleistung zum Zeitpunkt der Netzmeldung `ts` laut `Output.setpoint_at`; 0 W, wenn der Moduswechsel nicht vor `ts` lag."""
         if not self.writes.reported_after_mode(ts):
             return 0.0
-        return self.out.setpoint_at(ts)
+        released = self.exit_power(ts)
+        return self.out.setpoint_at(ts) if released is None else released
+
+    def exit_power(self, ts: float) -> float | None:
+        """Ist-Leistung vor dem letzten Surplus-Austritt, wenn die Netzmeldung `ts` nicht danach kam; sonst None."""
+        exit_ts, power = self._surplus_exit
+        return power if ts <= exit_ts else None
 
     def live_values(self) -> dict[str, float | None]:
         """Netz, Ist-Leistung und PV in W, SOC in %; ohne Zahl `None`."""
@@ -494,6 +502,7 @@ class SolakonCoordinator:
         `resting` auf `t.rest`. Scheitert der Modus nach einer geschriebenen Ausgangsleistung über 0,
         nullt der Übergang sie mit Nachschreibversuchen, bevor der Schreibfehler weitergeht.
         """
+        released = self.actual_power()
         if t.reset_integral:
             self.pi.reset()
         if t.mode is not None and t.timer_first:
@@ -506,7 +515,7 @@ class SolakonCoordinator:
             else:
                 await self.out.set(t.output)
         if t.mode is None:
-            self._apply_flags(t.flags)
+            self._apply_flags(t.flags, released)
             return
         if not t.timer_first:
             await self.timeout.toggle()
@@ -517,15 +526,18 @@ class SolakonCoordinator:
                 await self.out.write_zero()
             raise
         self.resting = t.rest
-        self._apply_flags(t.flags)
+        self._apply_flags(t.flags, released)
 
-    def _apply_flags(self, flags: FlagUpdate | None) -> None:
-        """Zustandsflags übernehmen, die nicht None sind."""
+    def _apply_flags(self, flags: FlagUpdate | None, released: float = 0.0) -> None:
+        """Zustandsflags übernehmen, die nicht None sind; beim Surplus-Austritt Netzmeldung und Ist-Leistung `released` merken."""
         if flags is None:
             return
         if flags.cycle_active is not None:
             self.cycle_active = flags.cycle_active
         if flags.surplus_active is not None:
+            if self.surplus_active and not flags.surplus_active:
+                grid = self.hass.states.get(self.grid_sensor)
+                self._surplus_exit = (grid.last_reported.timestamp() if grid else 0.0, max(0.0, released))
             self.surplus_active = flags.surplus_active
         if flags.session is not None:
             self.charge_session = flags.session
@@ -908,6 +920,7 @@ class SolakonCoordinator:
         # Ebenso beim Aufladen mit Hausvorrang.
         cap_reason = pv_cap_reason(self.group.sister_charging(self), self.charging_to_target, cs.battery_priority)
         target_offset = self.dyn.value(self.offset_zone(cs.z1_night_enabled), cs.offsets)
+        share = self.group.regulating_share(self, pos)
 
         # Ausgangsleistung nach dem letzten Await vor der Pfadwahl; Basis für Gate,
         # PI-Basis und Aktionstext.
@@ -920,10 +933,10 @@ class SolakonCoordinator:
             cs=cs, limits=limits, cycle_active=self.cycle_active,
             surplus_active=self.surplus_active, session=self.charge_session, cap_reason=cap_reason,
             grid=grid, grid_fresh=self.writes.reported_after_mode(grid_ts), solar=solar, current_power=current_power,
-            ac_offset=ac_offset, target_offset=target_offset, ac_share=pos.ac_share, share=pos.share,
+            ac_offset=ac_offset, target_offset=target_offset, ac_share=pos.ac_share, share=share,
             ac_charge=-actual, ac_pool_charge=-self.group.ac_actual(self, actual),
-            discharge=actual, discharge_pool=self.group.discharge_actual(self, actual),
-            discharge_base=self.group.pi_base(self, current_power, pos.share, grid_ts),
+            discharge=actual, discharge_pool=self.group.regulating_actual(self, actual),
+            discharge_base=self.group.pi_base(self, current_power, share, grid_ts),
         ))
         if d.decay:
             self.pi.decay()

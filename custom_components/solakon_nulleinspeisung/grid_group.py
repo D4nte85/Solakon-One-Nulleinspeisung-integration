@@ -42,6 +42,7 @@ class Member(Protocol):
     def actual_power(self) -> float: ...
     def output_setpoint(self) -> float: ...
     def setpoint_at(self, ts: float) -> float: ...
+    def exit_power(self, ts: float) -> float | None: ...
 
 
 class GroupState(Protocol):
@@ -204,6 +205,10 @@ class NetGroup:
         """Regelnde Mitglieder in Modus '1', die nicht darin ruhen."""
         return self.pool(lambda m: m.in_discharge_pool())
 
+    def regulating_pool(self, me: Member) -> dict[str, Member]:
+        """Entlade-Pool ohne Schwestern im Surplus; deren Abgabe steckt im Netzwert."""
+        return {eid: m for eid, m in self.discharge_pool().items() if m is me or not m.surplus_active}
+
     def ac_pool(self) -> dict[str, Member]:
         """Regelnde Mitglieder mit aktivem AC-Laden."""
         return self.pool(in_ac_pool)
@@ -220,13 +225,29 @@ class NetGroup:
             lambda m: discharge_estimate(m, m.actual_power(), m.output_setpoint()),
         )
 
+    def regulating_actual(self, me: Member, own_actual: float) -> float:
+        """Summe der Ist-Leistung in `regulating_pool`; der eigene Wert zählt immer."""
+        return pool_sum(self.regulating_pool(me), me, own_actual, lambda m: m.actual_power())
+
+    def regulating_share(self, me: Member, pos: PoolPosition) -> float:
+        """Fehler-Anteil von `me` unter den Mitgliedern in `regulating_pool`; im Surplus und ohne deren Anteile der aus `pos`."""
+        if me.surplus_active or pos.shares is None or pos.pools != (True, False):
+            return pos.share
+        total = sum(pos.shares.values.get(eid, 0.0) for eid in self.regulating_pool(me))
+        return pos.share / total if total > 0 else pos.share
+
     def ac_actual(self, me: Member, own_actual: float) -> float:
         """Summe der Ist-Leistung im AC-Pool; der eigene Wert zählt immer."""
         return pool_sum(self.ac_pool(), me, own_actual, lambda m: m.actual_power())
 
     def pi_base(self, me: Member, own_setpoint: float, share: float, grid_ts: float) -> float:
-        """Grundwert des PI-Schritts: Summe der Sollwerte im Entlade-Pool zum Zeitpunkt der Netzmeldung `grid_ts` mal `share`."""
-        return pool_sum(self.discharge_pool(), me, own_setpoint, lambda m: m.setpoint_at(grid_ts)) * share
+        """Grundwert des PI-Schritts: Summe der Sollwerte in `regulating_pool` zum Zeitpunkt der Netzmeldung `grid_ts` mal `share`.
+
+        Mit Schwestern im Entlade-Pool zählt für `me` nach dem Surplus-Austritt `exit_power`.
+        """
+        if len(self.discharge_pool()) > 1 and (released := me.exit_power(grid_ts)) is not None:
+            own_setpoint = released
+        return pool_sum(self.regulating_pool(me), me, own_setpoint, lambda m: m.setpoint_at(grid_ts)) * share
 
     def sister_charging(self, me: Member) -> bool:
         """Ein anderes regelndes Mitglied lädt (AC, Tarif oder Netz-Laden)."""

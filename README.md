@@ -173,10 +173,12 @@ error_share_i     = w_i        → Anteil am Netzfehler im PI-Regler
 
 **Ausgangsbasis für den PI-Stelleingriff (Pool 1):** Im normalen Entlade-PI baut die Korrektur nicht auf dem eigenen zuletzt kommandierten Wert dieser Instanz auf, sondern auf ihrem proportionalen Anteil am Gruppen-Sollwert:
 ```
-power_base_i = (Σ kommandierte Leistung aller Instanzen in Pool 1 zum Zeitpunkt der Netzmeldung) × error_share_i
+power_base_i = (Σ kommandierte Leistung der Instanzen in Pool 1 ohne Schwestern im Surplus, zum Zeitpunkt der Netzmeldung) × error_share_i
 neuer_output_i = power_base_i + PI-Korrektur
 ```
 Dadurch gleicht sich die Aufteilung zwischen den Instanzen bei jedem Stelleingriff automatisch wieder an die Gewichtung `w_i` an, statt eine einmal entstandene Schieflage (z. B. durch zeitversetzte Rückkehr aus einem Zonenwechsel) über beliebig viele Regelzyklen fortzuschreiben. Eine Schwester zählt mit dem Wert, den sie vor der Netzmeldung kommandiert hatte; was sie danach auf dieselbe Meldung hin schreibt, zählt nicht, und kam ihr letzter Moduswechsel erst nach der Meldung, zählt sie mit 0 W. Im Einzelbetrieb (`error_share = 1,0`, nur eine Instanz im Pool) ist `power_base_i` identisch zum eigenen kommandierten Wert.
+
+**Schwestern im Surplus:** Eine Instanz im Surplus regelt nicht, ihre Abgabe steckt schon im Netzwert. Für den Stelleingriff der übrigen Instanzen in Pool 1 zählt sie deshalb nicht mit, mit und ohne Entlade-PI: nicht in der Leistungssumme und nicht im `error_share`, der auf die übrigen Instanzen hochgerechnet wird. Zuteilung (`allocated_power`), Zonenwechsel und SOC-Umschaltung rechnen weiter mit dem ganzen Pool. Verlässt sie den Surplus, enthält der letzte Netzwert noch ihre Einspeisung; für diese Netzmeldung zählt sie in `power_base_i` mit ihrer Ist-Leistung vor dem Austritt, auch in ihrer eigenen Rechnung, wenn sie nicht allein in Pool 1 ist.
 
 ### Eine Energierichtung je Netzgruppe
 
@@ -324,6 +326,7 @@ Kern des Regelkreises. Oben die für beide Entladeverfahren geltenden Werte (Tot
 ```
 Stellwert_i = Fehler-Anteil_i × (Σ Ist-Entladeleistung des Entlade-Pools + grid − Offset)
 ```
+Schwestern im Surplus zählen dabei weder in der Summe noch im Fehler-Anteil (siehe [Multi-Instancing](#multi-instancing)).
 
 Geklemmt auf 0 … Zone-1/2-Limit (mit Richtungssperre). Gate, Totband und Stillstandsprüfung bleiben wie beim PI; eine Mindestleistung gibt es nicht. Solange die Ist-Leistung mehr als 15 W unter der Ausgangsleistung liegt, wird nur gesenkt — dieselbe Regel wie im AC-Laden; das Anstiegsverhalten beim Entladen ist nicht gemessen.
 
