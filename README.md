@@ -158,7 +158,8 @@ SOC-Umschaltung      genau eine Instanz aktiv (w_i = 1), alle anderen 0
 
 # Daraus je Instanz:
 allocated_power_i = wasserfüll(total_power, {w_i}, {hard_limit_i})
-error_share_i     = w_i        → Anteil am Netzfehler im PI-Regler
+error_share_i     = w_i        → Anteil am Netzfehler in der Entladeregelung
+                    Schwestern im Surplus: w_i / Σ w_j der übrigen Instanzen (siehe unten)
 ```
 
 **Wasserfüllverfahren:** `roh_i = total_power × w_i`. Übersteigt `roh_i` das Hard-Limit einer Instanz, wird sie darauf gekappt und der ungenutzte Rest unter den übrigen erneut nach `w_i` verteilt — iterativ, bis nichts mehr verteilbar ist. Bei gleich dimensionierten Instanzen ohne Wirkung; bei unterschiedlichen verhindert es, dass Spielraum verfällt. Die Werte werden abgerundet. Jede Instanz rechnet in ihrem eigenen Regelzyklus und hebt ihr Limit nur so weit an, wie die aktuellen Limits der übrigen Instanzen im Entlade-Pool freilassen; eine ruhende, ladende oder abgeschaltete Instanz zählt dabei nicht mit. Holt ein Fall die Instanz in den Entlade-Pool zurück oder nimmt er sie heraus, gelten Zuteilung und Limit nach dem Fall schon in der PI-Phase desselben Regelzyklus. Neu übernommen wird die Verteilungslage auch, wenn sich das Surplus-Flag ändert, und nach der Rücknahme bei Stillstand. Wechselt die Zuteilung (z. B. bei der SOC-Umschaltung), bekommt die neue Instanz ihren vollen Anteil erst, nachdem die alte gesenkt hat. Die Summe übersteigt `total_power` dadurch nie.
@@ -421,6 +422,8 @@ Optionaler Surplus (Zone 0). **Hat Vorrang vor allen anderen optionalen Modulen 
 > Der PV-Term prüft, ob die eigene PV noch den **Anteil dieser Instanz am Hausverbrauch** übersteigt. Der wahre Hausverbrauch ist `Σ Output (alle Wechselrichter) + Grid` — im Einzelbetrieb identisch zu `Output + Grid`. Im Multi-Instancing-Betrieb ist die Summe nötig: regelt eine zweite Instanz den Netzwert auf ~0, würde `Output + Grid` der eigenen Instanz den Verbrauch unterschätzen und eine auf 2 A gedrosselte Surplus-Instanz käme nie aus Zone 0 heraus. `× Fehler-Anteil` skaliert sowohl den Verbrauchsbezug als auch die PV-Hysterese auf den Lastanteil dieser Instanz (Einzelbetrieb: 1,0) — so bleibt das Totband relativ zur Referenz konstant. Der Eintritt zählt je Instanz das Größere aus Ist-Leistung und Ausgangsleistung wie Fall G: Nach einer Erhöhung zeigt die Ist-Leistung noch den alten Stand, und nach einem Lastabwurf ergäbe sie allein einen scheinbaren Überschuss. Der Austritt zählt die Ist-Leistung, weil in Zone 0 die Ausgangsleistung fest auf Hard Limit Z0 steht.
 
 > Solange die Forcierung aktiv ist (Vorhersage ≥ Schwelle **und** PV > Hard Limit Z0 **und** SOC > Zone-3-Schwelle), ist der Austritt komplett gesperrt — SOC- und Verbrauchsterm sind ausgeklammert, damit bei großem PV-Tag früh eingespeist statt abgeregelt wird, ohne auf vollen Akku zu warten. Sobald die PV unter das Hard Limit fällt, die Vorhersage unter die Schwelle sinkt oder der SOC die Zone-3-Schwelle unterschreitet, endet die Forcierung und der normale Austritt greift: bei vollem Akku über den PV-Term (Überschuss weg), bei noch nicht vollem Akku sofort über den SOC-Term. Nachts ist PV = 0 < Hard Limit → Forcierung aus → Austritt, auch bei Tages-/Morgen-Vorhersage. Zone 3 (Safety-Stopp) beendet Surplus zusätzlich jederzeit.
+
+> **Mehrere Instanzen:** Eine Instanz im Surplus regelt nicht mit. Die übrigen Instanzen der Netzgruppe rechnen ihre Entladung ohne sie, nach dem Austritt regelt sie wieder mit (siehe [Multi-Instancing](#multi-instancing), „Schwestern im Surplus“).
 
 **Austritts-Sperre (optional):** PV-Austritt gesperrt solange Leistungs-Vorhersage ≥ Sperr-Faktor × Hard Limit Z0 UND SOC > Zone-3-Schwelle
 
